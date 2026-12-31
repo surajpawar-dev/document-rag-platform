@@ -410,11 +410,17 @@ model. See [eval/README.md](eval/README.md).
 
 ## Higher Environments
 
-For dev, staging, or production deployments, run the services with:
+There are four shared environments, each with a branch of the same name in every repo: `dev`,
+`sit`, `uat` and `prod`. Run a service with its environment's name:
 
 ```text
-SPRING_PROFILES_ACTIVE=prod
+SPRING_PROFILES_ACTIVE=uat
 ```
+
+Each environment starts from the service's `cloud` profile and then reads its own settings file
+from S3, for example `s3://rag-platform-config/uat/rag-query-service.yml`. The placeholder files,
+the upload script and the bucket layout are in [config/s3](config/s3/README.md). The `local`
+profile, the default, reads nothing from S3.
 
 Provide infrastructure values through environment variables, secrets, or your deployment platform:
 

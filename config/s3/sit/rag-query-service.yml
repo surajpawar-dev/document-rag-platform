@@ -1,0 +1,18 @@
+# rag-query-service settings for sit, stored as s3://<CONFIG_BUCKET>/sit/rag-query-service.yml.
+# The service reads this file at startup when SPRING_PROFILES_ACTIVE=sit, and its values win
+# over the cloud profile. For now every value is a placeholder that reads the same
+# environment variable as the cloud profile, so the file changes nothing until you put in
+# real values. Keep passwords and keys in a secret store and pass them as variables.
+
+app:
+  embedding-service:
+    base-url: ${EMBEDDING_SERVICE_BASE_URL}
+  llm:
+    provider: ${LLM_PROVIDER}
+    base-url: ${LLM_BASE_URL}
+    model: ${LLM_MODEL}
+
+security:
+  jwt:
+    enabled: ${SECURITY_JWT_ENABLED:true}
+    issuer-uri: ${SECURITY_JWT_ISSUER_URI}

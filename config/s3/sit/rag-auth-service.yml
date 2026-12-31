@@ -1,0 +1,27 @@
+# rag-auth-service settings for sit, stored as s3://<CONFIG_BUCKET>/sit/rag-auth-service.yml.
+# The service reads this file at startup when SPRING_PROFILES_ACTIVE=sit, and its values win
+# over the cloud profile. For now every value is a placeholder that reads the same
+# environment variable as the cloud profile, so the file changes nothing until you put in
+# real values. Keep passwords and keys in a secret store and pass them as variables.
+
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
+    username: ${POSTGRES_USER}
+    password: ${POSTGRES_PASSWORD}
+
+auth:
+  issuer: ${AUTH_ISSUER}
+  registration-enabled: ${AUTH_REGISTRATION_ENABLED:false}
+  keys:
+    # Give the key from a secret store, as PEM text or a mounted file. No key is generated here.
+    private-key-pem: ${AUTH_JWT_PRIVATE_KEY:}
+    private-key-path: ${AUTH_JWT_PRIVATE_KEY_PATH:}
+    generate-if-missing: false
+  clients:
+    - id: ${AUTH_EMBEDDING_CLIENT_ID:embedding-service}
+      secret: ${AUTH_EMBEDDING_CLIENT_SECRET}
+      scopes: [documents.read]
+    - id: ${AUTH_UPLOAD_CLIENT_ID:upload-service}
+      secret: ${AUTH_UPLOAD_CLIENT_SECRET:}
+      scopes: [documents.write]
