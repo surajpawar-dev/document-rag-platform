@@ -44,7 +44,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          persist-credentials: false
+
+      # The default token can't read another private repository, so a private service is
+      # fetched with SUBMODULES_TOKEN. Without that secret it is skipped with a warning.
+      - name: Fetch the service submodules
+        env:
+          SUBMODULES_TOKEN: ${{ secrets.SUBMODULES_TOKEN }}
+        run: |
+          if [ -n "$SUBMODULES_TOKEN" ]; then
+            git config --global url."https://x-access-token:${SUBMODULES_TOKEN}@github.com/".insteadOf "https://github.com/"
+          fi
+          for dir in $(git config --file .gitmodules --get-regexp path | awk '{ print $2 }'); do
+            if git submodule update --init --depth 1 -- "$dir"; then
+              continue
+            fi
+            if [ -n "$SUBMODULES_TOKEN" ]; then
+              echo "::error::Could not fetch $dir"
+              exit 1
+            fi
+            echo "::warning::Skipped $dir because it is private. Add a SUBMODULES_TOKEN secret that can read it."
+            echo "$dir" >> "$RUNNER_TEMP/skipped-submodules"
+          done
 
       - name: Check docker-compose.yml
         run: docker compose --profile cache --profile reranker --profile observability config --quiet
@@ -64,5 +85,6 @@ jobs:
       - name: Check every submodule has its build files
         run: |
           for dir in $(git config --file .gitmodules --get-regexp path | awk '{ print $2 }'); do
+            grep -qx "$dir" "$RUNNER_TEMP/skipped-submodules" 2>/dev/null && continue
             test -f "$dir/Dockerfile" || { echo "::error::$dir has no Dockerfile"; exit 1; }
           done

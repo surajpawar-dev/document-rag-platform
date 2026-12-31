@@ -526,6 +526,10 @@ Repository settings that the services' CI reads, all optional:
 | `SONAR_TOKEN` | secret | Sonar analysis |
 | `SONAR_HOST_URL` | variable | Your SonarQube or SonarCloud address |
 
+This repository reads one more secret, `SUBMODULES_TOKEN`: a fine-grained token with read access
+to the contents of the private `auth-service` repository. Without it, CI skips that submodule with
+a warning and checks the rest.
+
 A finding that was checked and does not apply goes in the service's
 `dependency-check-suppressions.xml`, with a note and a review date.
 
