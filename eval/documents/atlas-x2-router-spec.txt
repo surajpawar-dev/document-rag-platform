@@ -1,0 +1,23 @@
+Atlas X2 Home Router - Product Specification
+
+Wireless
+Wi-Fi 6E, tri-band: 2.4 GHz, 5 GHz and 6 GHz. Combined wireless speed up to 5.4 Gbps.
+Supports up to 120 connected devices at the same time.
+
+Ports
+4 Ethernet ports at 2.5 GbE, one of which is the WAN port. 1 USB 3.0 port for shared storage.
+
+Power and size
+Power use is 24 W at full load. Size 260 x 180 x 60 mm. Weight 820 g.
+
+Software
+Firmware updates are released monthly and install automatically at 3 AM local time unless
+turned off in the app. Parental controls and a guest network are included at no extra cost.
+
+Reset
+To restore factory settings, hold the reset button on the back for 10 seconds until the light
+blinks amber.
+
+Warranty and support
+The Atlas X2 comes with a 3-year limited warranty. Support is available by chat every day from
+9 AM to 9 PM.

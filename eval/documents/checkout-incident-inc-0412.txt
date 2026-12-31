@@ -1,0 +1,26 @@
+Incident Report INC-0412 - Checkout outage
+
+Status: Resolved. Severity: SEV-1. Owner: Platform team.
+
+Summary
+On 3 October 2026 customers could not complete checkout for 47 minutes, from 09:12 to 09:59 IST.
+About 1,900 orders failed during the outage. Browsing and cart pages kept working.
+
+Timeline (IST)
+09:12 Payment requests start failing with TLS handshake errors.
+09:18 On-call engineer paged by the checkout error-rate alert.
+09:31 Cause found: the TLS certificate on the payments gateway had expired at 09:12.
+09:52 New certificate installed on the payments gateway.
+09:59 Checkout success rate back to normal.
+
+Root cause
+The TLS certificate on the payments gateway expired. It had been renewed by hand every year, and
+the renewal reminder went to a mailbox nobody watched after a team change.
+
+What we are changing
+1. Certificates on the payments gateway now renew automatically.
+2. An alert fires 21 days before any certificate expires and pages the Platform team.
+3. Failed orders from the outage were retried; customers whose orders could not be recovered
+received a 10 percent discount code.
+
+Follow-up review is scheduled for 17 October 2026.

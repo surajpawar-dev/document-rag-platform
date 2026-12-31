@@ -1,0 +1,62 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [5 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Length 1423 >>
+stream
+BT /F1 11 Tf 50 760 Td 15 TL
+(Incident Report INC-0412 - Checkout outage) Tj T*
+() Tj T*
+(Status: Resolved. Severity: SEV-1. Owner: Platform team.) Tj T*
+() Tj T*
+(Summary) Tj T*
+(On 3 October 2026 customers could not complete checkout for 47 minutes, from 09:12 to) Tj T*
+(09:59 IST.) Tj T*
+(About 1,900 orders failed during the outage. Browsing and cart pages kept working.) Tj T*
+() Tj T*
+(Timeline \(IST\)) Tj T*
+(09:12 Payment requests start failing with TLS handshake errors.) Tj T*
+(09:18 On-call engineer paged by the checkout error-rate alert.) Tj T*
+(09:31 Cause found: the TLS certificate on the payments gateway had expired at 09:12.) Tj T*
+(09:52 New certificate installed on the payments gateway.) Tj T*
+(09:59 Checkout success rate back to normal.) Tj T*
+() Tj T*
+(Root cause) Tj T*
+(The TLS certificate on the payments gateway expired. It had been renewed by hand every) Tj T*
+(year, and) Tj T*
+(the renewal reminder went to a mailbox nobody watched after a team change.) Tj T*
+() Tj T*
+(What we are changing) Tj T*
+(1. Certificates on the payments gateway now renew automatically.) Tj T*
+(2. An alert fires 21 days before any certificate expires and pages the Platform team.) Tj T*
+(3. Failed orders from the outage were retried; customers whose orders could not be) Tj T*
+(recovered) Tj T*
+(received a 10 percent discount code.) Tj T*
+() Tj T*
+(Follow-up review is scheduled for 17 October 2026.) Tj T*
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 3 0 R >> >> >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000185 00000 n 
+0000001660 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1786
+%%EOF

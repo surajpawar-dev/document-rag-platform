@@ -1,0 +1,24 @@
+Northwind Supplies - Tax Invoice
+
+Invoice number: INV-3107
+Invoice date: 14 November 2026
+Due date: 14 December 2026
+Payment terms: Net 30
+
+Billed to: Kestrel Logistics Pvt Ltd, Plot 22, Sitapura Industrial Area, Jaipur, Rajasthan
+Supplied by: Northwind Supplies, 8 Harbour Road, Pune, Maharashtra
+
+Items
+1. Thermal label printers, model TL-40, 12 units at INR 9,500 each: INR 114,000
+2. Barcode scanners, model BS-9, 20 units at INR 2,400 each: INR 48,000
+3. Annual maintenance for printers and scanners, 1 year: INR 48,000
+
+Subtotal: INR 210,000
+GST at 18 percent: INR 37,800
+Total amount due: INR 247,800
+
+Late payment: invoices not paid by the due date attract a late fee of 1.5 percent per month on
+the unpaid amount.
+Delivery: goods were delivered to the Jaipur warehouse on 12 November 2026 and signed for by
+the receiving team.
+Questions about this invoice go to accounts@northwind.example, quoting INV-3107.
