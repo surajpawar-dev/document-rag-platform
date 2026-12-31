@@ -1271,3 +1271,51 @@ dd {
   font-size: 0.8rem;
   color: var(--accent-2);
 }
+
+.usage-meters {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.usage-meter-label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.9rem;
+  margin-bottom: 6px;
+}
+
+.usage-meter-label span:last-child {
+  color: var(--text-muted);
+}
+
+.usage-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.usage-bar span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.3s ease;
+}
+
+.usage-bar-near span {
+  background: #d97706;
+}
+
+.usage-bar-full span {
+  background: #dc2626;
+}
+
+.usage-reset {
+  font-size: 0.85rem;
+  margin-bottom: 0;
+}
