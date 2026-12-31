@@ -17,6 +17,11 @@ function extensionOf(fileName: string) {
   return dot < 0 ? "" : fileName.slice(dot).toLowerCase();
 }
 
+/** Whether the upload service takes a file of this kind. */
+export function isAcceptedFile(file: File) {
+  return extensionOf(file.name) in CONTENT_TYPES;
+}
+
 /**
  * The content type the upload service expects for a file. Browsers often give no type for
  * Markdown and some text files, so the type comes from the extension.

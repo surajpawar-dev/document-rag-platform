@@ -56,27 +56,23 @@ export function DocumentsPage() {
     return () => controller.abort();
   }, [setSaved]);
 
-  const upload = async (file: File, title: string) => {
-    setError("");
-    try {
-      const metadata = await uploadDocument(file, title, user?.email ?? "ui-user");
-      const document: DocumentRecord = {
-        id: metadata.fileId,
-        fileId: metadata.fileId,
-        fileName: metadata.fileName,
-        title: metadata.title,
-        uploadDate: metadata.createdAt,
-        processingStatus: metadata.status,
-        size: metadata.size,
-        contentType: metadata.contentType,
-        checksum: metadata.checksum,
-        s3Key: metadata.s3Key
-      };
-      setPending((current) => [document, ...current.filter((item) => item.id !== document.id)]);
-      notifyChanged("documents");
-    } catch (uploadError) {
-      setError(uploadError instanceof Error ? uploadError.message : "Upload failed.");
-    }
+  /** Uploads one file; the upload panel shows its progress and any failure. */
+  const upload = async (file: File, title: string, onProgress: (share: number) => void) => {
+    const metadata = await uploadDocument(file, title, user?.email ?? "ui-user", onProgress);
+    const document: DocumentRecord = {
+      id: metadata.fileId,
+      fileId: metadata.fileId,
+      fileName: metadata.fileName,
+      title: metadata.title,
+      uploadDate: metadata.createdAt,
+      processingStatus: metadata.status,
+      size: metadata.size,
+      contentType: metadata.contentType,
+      checksum: metadata.checksum,
+      s3Key: metadata.s3Key
+    };
+    setPending((current) => [document, ...current.filter((item) => item.id !== document.id)]);
+    notifyChanged("documents");
   };
 
   const viewDocument = async (document: DocumentRecord) => {

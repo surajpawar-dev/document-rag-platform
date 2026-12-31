@@ -1,5 +1,6 @@
 import { readProblem } from "./problem";
 import { apiConfig } from "./config";
+import { type SendOptions, type SentResponse, sendWithProgress } from "./sendWithProgress";
 
 export interface AuthUser {
   id: string;
@@ -204,3 +205,22 @@ export async function authFetch(url: string, init?: RequestInit): Promise<Respon
   }
   return fetch(url, withBearer(init, accessToken));
 }
+
+/**
+ * Like authFetch, for an upload whose progress the page shows: adds the access token, and on a
+ * 401 renews the token once and sends the body again.
+ */
+export async function authSendWithProgress(url: string, options: SendOptions): Promise<SentResponse> {
+  const withToken = (token: string | null): SendOptions =>
+    token ? { ...options, headers: { ...options.headers, Authorization: `Bearer ${token}` } } : options;
+  const sent = await sendWithProgress(url, withToken(await validAccessToken()));
+  if (sent.status !== 401 || !readSession()) {
+    return sent;
+  }
+  accessToken = null;
+  if (!(await refreshSession())) {
+    return sent;
+  }
+  return sendWithProgress(url, withToken(accessToken));
+}
+

@@ -608,10 +608,135 @@ button.citation-card:focus-visible {
 
 .upload-panel {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(180px, 0.8fr) 120px;
   gap: 10px;
   padding: 12px;
   border-radius: 18px;
+  transition: border-color 0.15s ease;
+}
+
+.upload-panel.dragging {
+  border-color: var(--accent);
+}
+
+.upload-pickers {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px;
+}
+
+.folder-pick {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-soft);
+  color: var(--text);
+  cursor: pointer;
+}
+
+.folder-pick input {
+  display: none;
+}
+
+.upload-notice {
+  margin: 0;
+  color: var(--warning);
+  font-size: 0.9rem;
+}
+
+.upload-queue {
+  display: grid;
+  gap: 6px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.upload-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(120px, 0.6fr) 64px 28px;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.9rem;
+}
+
+.upload-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.upload-bar {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--bg-soft);
+}
+
+.upload-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+  transition: width 0.2s ease;
+}
+
+.upload-item.failed .upload-bar > span {
+  background: var(--danger);
+}
+
+.upload-state {
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.upload-item.done .upload-state {
+  color: var(--success);
+}
+
+.upload-item.failed .upload-state,
+.upload-error {
+  color: var(--danger);
+}
+
+.upload-error {
+  grid-column: 1 / -1;
+  font-size: 0.85rem;
+}
+
+.upload-panel .upload-remove {
+  min-height: 26px;
+  width: 26px;
+  padding: 0;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.upload-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.upload-actions > button {
+  min-width: 140px;
+  padding: 0 16px;
+}
+
+.upload-panel .secondary-button {
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+  font-weight: 500;
 }
 
 .file-drop {
