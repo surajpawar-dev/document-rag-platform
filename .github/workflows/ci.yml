@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev, sit, uat, prod]
   pull_request:
 
 concurrency:
@@ -47,7 +47,18 @@ jobs:
           submodules: recursive
 
       - name: Check docker-compose.yml
-        run: docker compose config --quiet
+        run: docker compose --profile cache --profile reranker --profile observability config --quiet
+
+      - name: Check the Prometheus settings
+        run: >-
+          docker run --rm --entrypoint promtool
+          -v "$PWD/observability/prometheus:/config:ro"
+          prom/prometheus:v2.55.1 check config /config/prometheus.yml
+
+      - name: Check the dashboard and the S3 settings files parse
+        run: |
+          python3 -c "import json; json.load(open('observability/grafana/dashboards/rag-platform.json'))"
+          python3 -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('config/s3/*/*.yml')]"
 
       # Each folder must be checked out, so a pointer to a missing commit fails here.
       - name: Check every submodule has its build files

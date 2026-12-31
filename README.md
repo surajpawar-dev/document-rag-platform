@@ -509,12 +509,25 @@ and open a pull request in this repository.
 ## CI
 
 Each repository runs its own checks on GitHub Actions for every pull request and every push to
-`main`:
+`main`, `dev`, `sit`, `uat` and `prod`:
 
 | Repository | What runs |
 | --- | --- |
-| Each service | `./mvnw verify` (tests and the formatting check) and a Docker image build |
+| Each service | `./mvnw verify`: formatting check, unit tests, Testcontainers integration tests and the JaCoCo coverage gate (80% of lines, 65% of branches). Then the coverage report is uploaded and the Docker image is built |
+| Each service, separate job | OWASP dependency scan. It fails on a known vulnerability scored 7 or higher, and also runs every Monday |
+| Each service, optional | Sonar analysis, when the repository has a `SONAR_TOKEN` secret and a `SONAR_HOST_URL` variable |
 | This one | UI lint, type check and build, the UI image, `docker compose config`, and a check that every submodule is checked out |
+
+Repository settings that the services' CI reads, all optional:
+
+| Name | Kind | Used for |
+| --- | --- | --- |
+| `NVD_API_KEY` | secret | Faster download of the vulnerability data ([request a key](https://nvd.nist.gov/developers/request-an-api-key)) |
+| `SONAR_TOKEN` | secret | Sonar analysis |
+| `SONAR_HOST_URL` | variable | Your SonarQube or SonarCloud address |
+
+A finding that was checked and does not apply goes in the service's
+`dependency-check-suppressions.xml`, with a note and a review date.
 
 ## Naming Convention
 
