@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ui:
+    name: UI lint and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: rag-ui
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: rag-ui/package-lock.json
+
+      - run: npm ci
+      - run: npm run lint
+      # Type-checks with tsc, then builds the production files.
+      - run: npm run build
+
+      - name: Build the UI image
+        run: docker build --tag rag-ui:ci .
+
+  compose:
+    name: Compose file and submodules
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Check docker-compose.yml
+        run: docker compose config --quiet
+
+      # Each folder must be checked out, so a pointer to a missing commit fails here.
+      - name: Check every submodule has its build files
+        run: |
+          for dir in $(git config --file .gitmodules --get-regexp path | awk '{ print $2 }'); do
+            test -f "$dir/Dockerfile" || { echo "::error::$dir has no Dockerfile"; exit 1; }
+          done
