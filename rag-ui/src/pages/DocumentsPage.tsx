@@ -5,7 +5,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { getDocument, getDocumentChunks, reprocessDocument } from "../lib/documentsApi";
 import { documentStore } from "../lib/storage";
-import { initiateUpload, uploadContent } from "../lib/uploadApi";
+import { uploadDocument } from "../lib/uploadApi";
 import type { DocumentRecord } from "../lib/types";
 
 export function DocumentsPage() {
@@ -23,8 +23,7 @@ export function DocumentsPage() {
   const upload = async (file: File, title: string) => {
     setError("");
     try {
-      const initiated = await initiateUpload(file, title, "ui-user");
-      const metadata = await uploadContent(initiated.fileId, file);
+      const metadata = await uploadDocument(file, title, "ui-user");
       const document: DocumentRecord = {
         id: metadata.fileId,
         fileId: metadata.fileId,
