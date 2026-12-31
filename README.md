@@ -51,6 +51,8 @@ resources once and pass their names to the services as environment variables.
 | PostgreSQL 16 | database `embedding` | embedding | `embedding-db`, port 5434 | Same, as a second database |
 | OpenSearch 2.x with k-NN | index `files` (upload metadata) and `document_embeddings_v1` with aliases `document_embeddings_read` / `_write` | upload, embedding | `opensearch`, port 9200 | Amazon OpenSearch Service. Both services create their index on startup if their user may |
 | Ollama | models `nomic-embed-text` and `llama3.1` | embedding, query | `ollama` container; `ollama-pull` downloads the models | An Ollama server on an internal address with both models pulled |
+| OpenSearch search pipeline | `rag-hybrid-search` | embedding (hybrid search) | Created by the embedding service on startup | Created on startup if the service's user may run `PUT _search/pipeline/*` (OpenSearch 2.19+); otherwise create it once or set `SEARCH_HYBRID_TECHNIQUE=client` |
+| Reranker (optional) | `BAAI/bge-reranker-base` on Text Embeddings Inference | query | `reranker` container, profile `reranker`, port 8090 | A Text Embeddings Inference server on an internal address; off unless `RERANKER_PROVIDER=tei` |
 | AWS credentials | | upload, processing, embedding | `test` / `test`, set by compose | One IAM role per service (policies below) |
 | JWT issuer | | embedding, query | Off | Your identity provider; JWT checks are on by default in the `prod` profile |
 
@@ -144,8 +146,15 @@ rag-ui ──► rag-upload-service ──► S3 (PDF)
                                                                                 │  (Ollama embeddings → OpenSearch kNN index)
 rag-document-processing-service ◄── SQS embedding-created ─────────────────────┘  (status READY → INDEXED)
 
-rag-ui ──► rag-query-service ──► rag-embedding-service /search ──► Ollama chat (streamed answer)
+rag-ui ──► rag-query-service ──► rag-embedding-service /search ──► (optional reranker) ──► Ollama chat (streamed answer)
+                                   (keyword + vector, merged by rank)
 ```
+
+Questions use hybrid search by default: a keyword (BM25) search and a vector search run
+together and their results are merged with reciprocal rank fusion, so exact terms such as an
+invoice number or a clause id are found even when the embedding misses them. An optional
+cross-encoder reranker then reorders the chunks before they go into the prompt. See the
+embedding and query service READMEs for the details.
 
 The upload `fileId` is the document id in every service, so the UI can use one id to view,
 reprocess, or scope a question to a document.
@@ -192,6 +201,7 @@ Do not use it unchanged for production.
 | http://localhost:9200 | OpenSearch |
 | http://localhost:4566 | LocalStack (S3 and SQS) |
 | http://localhost:11434 | Ollama |
+| http://localhost:8090 | Reranker, only with `--profile reranker` |
 | `localhost:5433`, `localhost:5434` | PostgreSQL for processing and for embeddings |
 
 ### Settings
@@ -203,6 +213,10 @@ Copy `.env.example` to `.env` next to `docker-compose.yml`; Docker Compose reads
 | --- | --- | --- |
 | `OLLAMA_EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model. The index is 768 dimensions, so a model with another size also needs a new index |
 | `LLM_MODEL` | `llama3.1` | Model the query service answers with. A smaller one such as `llama3.2` is faster on a laptop |
+| `SEARCH_MODE` | `hybrid` | `hybrid` (keyword + vector) or `vector` (vector only) |
+| `SEARCH_HYBRID_TECHNIQUE` | `rrf` | How the embedding service merges the two searches: `rrf`, `normalization` or `client` |
+| `RERANKER_PROVIDER` | `none` | `tei` to reorder chunks with the `reranker` container. Start it with `docker compose --profile reranker up -d` |
+| `RERANKER_MODEL` | `BAAI/bge-reranker-base` | Model the reranker container serves |
 
 Every other setting is in the service READMEs.
 
@@ -259,6 +273,7 @@ embedding gives up, it sends a `FAILED` event on `embedding-created` and the doc
 | A document is `FAILED` with `Embedding failed: …` | Embedding gave up after 5 tries, usually because Ollama or OpenSearch was down. Fix that, then reprocess the document in the UI |
 | A document is `FAILED` | `curl localhost:8081/documents/<fileId>/status` shows the reason |
 | The answer is slow | The first question loads the model. Try a smaller `LLM_MODEL` |
+| The query service logs `Reranker failed, keeping the search order` | The `reranker` container is not up (start it with `--profile reranker`) or is still downloading its model. Answers still work |
 | Empty service folders after cloning | Run `git submodule update --init --recursive` |
 
 Messages that failed five times wait in a dead-letter queue:
@@ -324,6 +339,7 @@ Provide infrastructure values through environment variables, secrets, or your de
 - Real OpenSearch endpoint for metadata and vector indexes.
 - Real Ollama or embedding model endpoint reachable by `rag-embedding-service`.
 - Real LLM endpoint reachable by `rag-query-service`.
+- Optionally, a reranker (Text Embeddings Inference) reachable by `rag-query-service`.
 - AWS credentials through IAM role, task role, instance profile, or the standard AWS SDK credential chain.
 
 LocalStack endpoints such as `AWS_S3_ENDPOINT=http://localstack:4566` and `AWS_SQS_ENDPOINT=http://localstack:4566` are local-only. In production, leave AWS endpoint override variables empty or unset so the AWS SDK uses real AWS service endpoints automatically.

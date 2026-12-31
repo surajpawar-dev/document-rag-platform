@@ -122,6 +122,18 @@ services:
     command:
       - "ollama pull ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text} && ollama pull ${LLM_MODEL:-llama3.1}"
 
+  # Optional cross-encoder reranker for the query service. Start it with
+  #   docker compose --profile reranker up -d
+  # and set RERANKER_PROVIDER=tei. The first start downloads the model (about 1 GB).
+  reranker:
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.5
+    profiles: ["reranker"]
+    command: ["--model-id", "${RERANKER_MODEL:-BAAI/bge-reranker-base}"]
+    ports:
+      - "8090:80"
+    volumes:
+      - "reranker-data:/data"
+
   rag-upload-service:
     build:
       context: ./rag-upload-service
@@ -203,6 +215,8 @@ services:
       EVENT_PUBLISHER_MODE: sqs
       SQS_LISTENER_ENABLED: "true"
       SECURITY_JWT_ENABLED: "false"
+      SEARCH_MODE: ${SEARCH_MODE:-hybrid}
+      SEARCH_HYBRID_TECHNIQUE: ${SEARCH_HYBRID_TECHNIQUE:-rrf}
     ports:
       - "8082:8080"
     healthcheck: *spring-healthcheck
@@ -225,6 +239,9 @@ services:
       LLM_BASE_URL: http://ollama:11434
       LLM_MODEL: ${LLM_MODEL:-llama3.1}
       SECURITY_JWT_ENABLED: "false"
+      QUERY_SEARCH_MODE: ${SEARCH_MODE:-hybrid}
+      RERANKER_PROVIDER: ${RERANKER_PROVIDER:-none}
+      RERANKER_BASE_URL: http://reranker:80
     ports:
       - "8083:8080"
     healthcheck: *spring-healthcheck
@@ -246,3 +263,4 @@ volumes:
   document-processing-db-data:
   embedding-db-data:
   ollama-data:
+  reranker-data:
