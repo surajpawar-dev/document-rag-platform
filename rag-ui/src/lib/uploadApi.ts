@@ -1,3 +1,4 @@
+import { authFetch } from "./auth";
 import { apiConfig } from "./config";
 import { requestJson } from "./http";
 import type { FileMetadataResponse, InitiateUploadResponse } from "./types";
@@ -22,7 +23,7 @@ export async function uploadContent(fileId: string, file: File) {
   const formData = new FormData();
   formData.append("file", file);
 
-  const response = await fetch(`${apiConfig.uploadBase}/api/uploads/${fileId}/content`, {
+  const response = await authFetch(`${apiConfig.uploadBase}/api/uploads/${fileId}/content`, {
     method: "POST",
     body: formData
   });
@@ -56,6 +57,7 @@ async function sha256Hex(file: File): Promise<string | undefined> {
 }
 
 async function uploadToPresignedUrl(uploadUrl: string, file: File) {
+  // Plain fetch on purpose: the presigned URL carries its own signature and must not get the token.
   const response = await fetch(uploadUrl, {
     method: "PUT",
     headers: { "Content-Type": file.type || "application/pdf" },

@@ -16,6 +16,7 @@ and pull requests, and each one can run and be tested on its own.
 | `rag-document-processing-service` | 8081 | Reads the PDF, cleans and chunks the text, sends `document-ready` | LocalStack + PostgreSQL |
 | `rag-embedding-service` | 8082 | Embeds chunks with Ollama, stores vectors in OpenSearch, search API | LocalStack + PostgreSQL + OpenSearch (mock embeddings by default) |
 | `rag-query-service` | 8083 | Retrieves chunks, prompts the model, streams the answer | Two stand-in servers that return a fixed answer |
+| `rag-auth-service` | 8084 | Sign-in, accounts and signed tokens that every other service checks | PostgreSQL |
 
 Each service folder has its own `docker-compose.yml` with only what that service needs, and a
 README that shows how to start it, test it alone, and switch on its real neighbours one at a
@@ -52,7 +53,9 @@ resources once and pass their names to the services as environment variables.
 | OpenSearch 2.x with k-NN | index `files` (upload metadata) and `document_embeddings_v1` with aliases `document_embeddings_read` / `_write` | upload, embedding | `opensearch`, port 9200 | Amazon OpenSearch Service. Both services create their index on startup if their user may |
 | Ollama | models `nomic-embed-text` and `llama3.1` | embedding, query | `ollama` container; `ollama-pull` downloads the models | An Ollama server on an internal address with both models pulled |
 | AWS credentials | | upload, processing, embedding | `test` / `test`, set by compose | One IAM role per service (policies below) |
-| JWT issuer | | embedding, query | Off | Your identity provider; JWT checks are on by default in the `prod` profile |
+| PostgreSQL 16 | database `auth` | auth | `auth-db`, port 5435 | Same, as a third database |
+| Token signing key | RSA 2048 private key | auth | Created on first start and kept in the `auth-keys` volume | Create it once (see the auth service README) and pass it from a secret store |
+| Service secrets | `embedding-service`, `upload-service` | auth, embedding, upload | `local-…-secret`, set by compose | Random values from a secret store, the same on the auth service and the calling service |
 
 Each service README has a **Required configuration** section that lists every environment
 variable that service needs, marked required or optional, locally and in AWS.
@@ -133,6 +136,23 @@ If the parent was cloned without submodules:
 git submodule update --init --recursive
 ```
 
+## Login
+
+Every service needs a signed token from `rag-auth-service`, except health checks and API docs.
+The UI shows a sign-in page and adds the token to every call. Behind the scenes:
+
+- The person signs in on the auth service and gets a 15-minute access token and a refresh
+  token. The UI renews the access token by itself.
+- Upload, processing, embedding and query check each token's signature against the auth
+  service's public keys (`/.well-known/jwks.json`), its expiry, issuer and audience.
+- The query service passes the person's token on to the embedding service's search.
+- The embedding service reads chunks from the processing service with a token of its own
+  (`embedding-service` client, client credentials grant). Queues carry no tokens.
+
+Locally the first admin is `admin@rag.local` / `admin12345` (change it in `.env`), and anyone
+can create an account on the sign-in page. Set `SECURITY_JWT_ENABLED=false` in `.env` to run
+the whole platform without login.
+
 ## How a document flows
 
 ```text
@@ -159,7 +179,7 @@ messages are deleted straight away so they don't block the queue.
 From this folder:
 
 ```bash
-cp .env.example .env      # optional: change the models here
+cp .env.example .env      # optional: change the models, the admin login or turn login off
 docker compose up -d --build
 docker compose ps         # every service should become "healthy"
 ```
@@ -177,6 +197,8 @@ This compose file is for local development. It uses:
 - Two PostgreSQL containers, for document processing and for embedding state.
 - OpenSearch (single node, security plugin off) for upload metadata and embedding vectors.
 - Ollama for embeddings and answers, plus a one-off container that pulls the models.
+- The auth service with its own PostgreSQL. Its signing key is created on first start and
+  kept in the `auth-keys` volume.
 
 Do not use it unchanged for production.
 
@@ -184,15 +206,16 @@ Do not use it unchanged for production.
 
 | URL | What |
 | --- | --- |
-| http://localhost:3000 | UI. nginx forwards `/upload-api`, `/documents-api`, `/embedding-api` and `/query-api` to the services |
+| http://localhost:3000 | UI. nginx forwards `/auth-api`, `/upload-api`, `/documents-api`, `/embedding-api` and `/query-api` to the services |
 | http://localhost:8080 | Upload service |
 | http://localhost:8081 | Document processing service |
 | http://localhost:8082 | Embedding service |
 | http://localhost:8083 | Query service |
+| http://localhost:8084 | Auth service |
 | http://localhost:9200 | OpenSearch |
 | http://localhost:4566 | LocalStack (S3 and SQS) |
 | http://localhost:11434 | Ollama |
-| `localhost:5433`, `localhost:5434` | PostgreSQL for processing and for embeddings |
+| `localhost:5433`, `localhost:5434`, `localhost:5435` | PostgreSQL for processing, embeddings and auth |
 
 ### Settings
 
@@ -203,6 +226,10 @@ Copy `.env.example` to `.env` next to `docker-compose.yml`; Docker Compose reads
 | --- | --- | --- |
 | `OLLAMA_EMBEDDING_MODEL` | `nomic-embed-text` | Embedding model. The index is 768 dimensions, so a model with another size also needs a new index |
 | `LLM_MODEL` | `llama3.1` | Model the query service answers with. A smaller one such as `llama3.2` is faster on a laptop |
+| `SECURITY_JWT_ENABLED` | `true` | Login on every service and the sign-in page in the UI. `false` turns both off |
+| `AUTH_ADMIN_EMAIL` / `AUTH_ADMIN_PASSWORD` | `admin@rag.local` / `admin12345` | First admin account, created on the first start only |
+| `AUTH_REGISTRATION_ENABLED` | `true` | Lets people create accounts on the sign-in page |
+| `AUTH_EMBEDDING_CLIENT_SECRET` / `AUTH_UPLOAD_CLIENT_SECRET` | `local-embedding-secret` / `local-upload-secret` | Secrets the embedding and upload services use to get their own tokens |
 
 Every other setting is in the service READMEs.
 
@@ -219,27 +246,38 @@ seconds). After 5 failed tries it moves to `<queue>-dlq`.
 
 ### Check it works
 
-1. Upload a PDF in the UI, or with curl (bash; on Windows use Git Bash or WSL):
+1. Sign in at http://localhost:3000, or get a token with curl (bash; on Windows use Git Bash or
+   WSL). Skip this when login is off, and leave out the `Authorization` headers below:
+
+   ```bash
+   TOKEN=$(curl -s -X POST localhost:8084/api/v1/auth/login -H 'Content-Type: application/json' \
+     -d '{"email":"admin@rag.local","password":"admin12345"}' | jq -r .accessToken)
+   ```
+
+2. Upload a PDF in the UI, or with curl:
 
    ```bash
    FILE=test.pdf
-   curl -s -X POST localhost:8080/api/uploads/initiate -H 'Content-Type: application/json' \
+   curl -s -X POST localhost:8080/api/uploads/initiate -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' \
      -d "{\"bookId\":\"book-1\",\"title\":\"Test\",\"fileName\":\"$FILE\",\"contentType\":\"application/pdf\",
           \"size\":$(wc -c < $FILE),\"uploadedBy\":\"me\",\"idempotencyKey\":\"try-$(date +%s)\"}"
-   curl -s -X POST localhost:8080/api/uploads/<fileId>/content -F "file=@$FILE;type=application/pdf"
+   curl -s -X POST localhost:8080/api/uploads/<fileId>/content -H "Authorization: Bearer $TOKEN" \
+     -F "file=@$FILE;type=application/pdf"
    ```
 
-2. Watch the document move to `READY` and then `INDEXED` (a few seconds for a small PDF, longer
+3. Watch the document move to `READY` and then `INDEXED` (a few seconds for a small PDF, longer
    on the first run while Ollama loads the model):
 
    ```bash
-   curl -s localhost:8081/documents/<fileId>/status
+   curl -s localhost:8081/documents/<fileId>/status -H "Authorization: Bearer $TOKEN"
    ```
 
-3. Ask a question:
+4. Ask a question:
 
    ```bash
-   curl -N -X POST localhost:8083/api/v1/query/stream -H 'Content-Type: application/json' \
+   curl -N -X POST localhost:8083/api/v1/query/stream -H "Authorization: Bearer $TOKEN" \
+     -H 'Content-Type: application/json' \
      -d '{"question":"What is this document about?","includeSources":true}'
    ```
 
@@ -256,6 +294,9 @@ seconds). After 5 failed tries it moves to `<queue>-dlq`.
 | A document is `FAILED` | `curl localhost:8081/documents/<fileId>/status` shows the reason |
 | The answer is slow | The first question loads the model. Try a smaller `LLM_MODEL` |
 | Empty service folders after cloning | Run `git submodule update --init --recursive` |
+| `401` from a service | The token is missing or expired (15 minutes). Sign in again, or get a new token with curl |
+| The sign-in page says the password is wrong for the admin | The admin is created only on the first start. If you changed `AUTH_ADMIN_PASSWORD` later, use the old one, or delete the auth data with `docker compose down -v` |
+| A document stays `READY` and the embedding log shows `401` | The embedding service has no token for the processing service. `AUTH_EMBEDDING_CLIENT_SECRET` must be the same for both, which compose does by default |
 
 Messages that failed five times wait in a dead-letter queue:
 
@@ -293,14 +334,17 @@ npm ci
 npm run dev        # http://localhost:3000
 ```
 
-The dev server forwards `/upload-api`, `/documents-api`, `/embedding-api` and `/query-api` to
-`localhost:8080` through `8083`, so start the services first (the whole platform, or only the
-ones you need). `npm run build` type-checks and builds the production files into `dist/`.
+The dev server forwards `/upload-api`, `/documents-api`, `/embedding-api`, `/query-api` and
+`/auth-api` to `localhost:8080` through `8084`, so start the services first (the whole platform,
+or only the ones you need). The UI asks the auth service whether sign-in is needed; when the auth
+service is not running, it opens without a sign-in page, so run the other services with login off
+too. `npm run build` type-checks and builds the production files into `dist/`.
 
 ### Known limits
 
 - Files over 100 MB use multipart upload, which the UI does not support yet.
-- The `prod` profile turns on JWT checks; set the issuer settings before using it.
+- Tokens are kept in the browser's local storage. Signing out ends the refresh token on the
+  auth service as well.
 - Answers come from a local Ollama model. Moving to a hosted model such as one on Amazon Bedrock
   is a change to `rag-query-service`'s LLM client and is not part of this setup.
 
@@ -320,6 +364,10 @@ Provide infrastructure values through environment variables, secrets, or your de
 - Real OpenSearch endpoint for metadata and vector indexes.
 - Real Ollama or embedding model endpoint reachable by `rag-embedding-service`.
 - Real LLM endpoint reachable by `rag-query-service`.
+- `rag-auth-service` with its own PostgreSQL database, a signing key from a secret store and
+  `AUTH_ISSUER` set to its public address. Set `SECURITY_JWT_ISSUER_URI` on every other service to
+  that same address, and `SECURITY_JWT_JWK_SET_URI` if the services reach it on another one.
+- Random secrets for the `embedding-service` and `upload-service` clients, set on both sides.
 - AWS credentials through IAM role, task role, instance profile, or the standard AWS SDK credential chain.
 
 LocalStack endpoints such as `AWS_S3_ENDPOINT=http://localstack:4566` and `AWS_SQS_ENDPOINT=http://localstack:4566` are local-only. In production, leave AWS endpoint override variables empty or unset so the AWS SDK uses real AWS service endpoints automatically.

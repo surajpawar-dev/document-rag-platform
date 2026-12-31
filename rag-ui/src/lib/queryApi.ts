@@ -1,3 +1,4 @@
+import { authFetch } from "./auth";
 import { apiConfig } from "./config";
 import type { BackendQueryRequest, ChatRequestPayload, QueryStreamEvent } from "./types";
 
@@ -16,7 +17,7 @@ export async function streamQuery(
   onEvent: (event: QueryStreamEvent) => void,
   signal?: AbortSignal
 ) {
-  const response = await fetch(`${apiConfig.queryBase}/api/v1/query/stream`, {
+  const response = await authFetch(`${apiConfig.queryBase}/api/v1/query/stream`, {
     method: "POST",
     signal,
     headers: {
@@ -26,6 +27,9 @@ export async function streamQuery(
     body: JSON.stringify(toBackendQueryRequest(payload))
   });
 
+  if (response.status === 401) {
+    throw new Error("Your session has ended. Sign in again to keep chatting.");
+  }
   if (!response.ok || !response.body) {
     throw new Error(`Unable to start chat stream. Status ${response.status}`);
   }

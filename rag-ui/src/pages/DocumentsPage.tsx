@@ -1,5 +1,6 @@
 import { Eye, RefreshCw, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { useAuth } from "../auth/AuthContext";
 import { DocumentUpload } from "../components/documents/DocumentUpload";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
@@ -9,6 +10,7 @@ import { uploadDocument } from "../lib/uploadApi";
 import type { DocumentRecord } from "../lib/types";
 
 export function DocumentsPage() {
+  const { user } = useAuth();
   const [documents, setDocuments] = useState<DocumentRecord[]>(() => documentStore.all());
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
   const [chunks, setChunks] = useState<unknown>(null);
@@ -23,7 +25,7 @@ export function DocumentsPage() {
   const upload = async (file: File, title: string) => {
     setError("");
     try {
-      const metadata = await uploadDocument(file, title, "ui-user");
+      const metadata = await uploadDocument(file, title, user?.email ?? "ui-user");
       const document: DocumentRecord = {
         id: metadata.fileId,
         fileId: metadata.fileId,

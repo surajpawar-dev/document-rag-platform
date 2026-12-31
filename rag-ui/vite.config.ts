@@ -21,6 +21,11 @@ export default defineConfig({
         changeOrigin: true,
         rewrite: (path) => path.replace(/^\/documents-api/, "")
       },
+      "/auth-api": {
+        target: "http://localhost:8084",
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/auth-api/, "")
+      },
       "/embedding-api": {
         target: "http://localhost:8082",
         changeOrigin: true,

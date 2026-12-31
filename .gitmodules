@@ -10,3 +10,6 @@
 [submodule "rag-query-service"]
 	path = rag-query-service
 	url = https://github.com/surajpawar-dev/query-service.git
+[submodule "rag-auth-service"]
+	path = rag-auth-service
+	url = https://github.com/surajpawar-dev/auth-service.git
