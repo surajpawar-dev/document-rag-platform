@@ -1,10 +1,12 @@
-import { Database, FileText, MessageSquarePlus, MessagesSquare, Settings, Sparkles } from "lucide-react";
+import { Database, FileText, LogOut, MessageSquarePlus, MessagesSquare, Settings, Sparkles } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
+import { useAuth } from "../../auth/AuthContext";
 import { chatStore, collectionStore, documentStore } from "../../lib/storage";
 import { createId } from "../../lib/http";
 
 export function Sidebar() {
   const navigate = useNavigate();
+  const { user, logout } = useAuth();
   const sessions = chatStore.all().slice(0, 8);
   const documents = documentStore.all().slice(0, 5);
   const collections = collectionStore.all().slice(0, 5);
@@ -80,6 +82,26 @@ export function Sidebar() {
         <span className="section-label">Documents</span>
         {documents.length ? documents.map((document) => <span className="sidebar-row" key={document.id}>{document.fileName}</span>) : <p className="muted">Upload PDFs to start</p>}
       </div>
+
+      {user && (
+        <div className="sidebar-user">
+          <div>
+            <strong>{user.displayName || user.email}</strong>
+            {user.displayName && <span>{user.email}</span>}
+          </div>
+          <button
+            type="button"
+            title="Sign out"
+            aria-label="Sign out"
+            onClick={async () => {
+              await logout();
+              navigate("/login", { replace: true });
+            }}
+          >
+            <LogOut size={16} />
+          </button>
+        </div>
+      )}
     </aside>
   );
 }

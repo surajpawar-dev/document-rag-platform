@@ -1,3 +1,5 @@
+import { authFetch } from "./auth";
+
 export class ApiError extends Error {
   constructor(
     message: string,
@@ -10,13 +12,11 @@ export class ApiError extends Error {
 }
 
 export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    headers: {
-      "Content-Type": "application/json",
-      ...(init?.headers ?? {})
-    },
-    ...init
-  });
+  const headers = new Headers(init?.headers);
+  if (!headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const response = await authFetch(url, { ...init, headers });
 
   if (!response.ok) {
     let payload: unknown;
