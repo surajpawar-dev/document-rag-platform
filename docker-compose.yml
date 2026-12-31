@@ -29,6 +29,11 @@ x-jwt: &jwt
   SECURITY_JWT_AUDIENCE: rag-platform
   AUTH_TOKEN_URI: http://rag-auth-service:8080/oauth2/token
 
+# Tracing. Spans go to Jaeger only when the observability profile runs, see README.md.
+x-tracing: &tracing
+  TRACING_EXPORT_ENABLED: ${TRACING_EXPORT_ENABLED:-false}
+  OTLP_TRACING_ENDPOINT: http://jaeger:4318/v1/traces
+
 # Spring Boot readiness probe without needing curl in the image.
 x-spring-healthcheck: &spring-healthcheck
   test:
@@ -175,6 +180,46 @@ services:
       timeout: 3s
       retries: 10
 
+  # Traces, metrics and dashboards. Start them with
+  #   TRACING_EXPORT_ENABLED=true docker compose --profile observability up -d
+  # Jaeger http://localhost:16686, Prometheus http://localhost:9090, Grafana http://localhost:3001
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    profiles: ["observability"]
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "16686:16686"
+      - "4318:4318"
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    profiles: ["observability"]
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - "./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "prometheus-data:/prometheus"
+    ports:
+      - "9090:9090"
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    profiles: ["observability"]
+    depends_on:
+      - prometheus
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - "./observability/grafana/provisioning:/etc/grafana/provisioning:ro"
+      - "./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro"
+      - "grafana-data:/var/lib/grafana"
+    ports:
+      - "3001:3000"
+
   rag-auth-service:
     build:
       context: ./rag-auth-service
@@ -182,6 +227,7 @@ services:
       auth-db:
         condition: service_healthy
     environment:
+      <<: *tracing
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 8080
       POSTGRES_HOST: auth-db
@@ -219,7 +265,7 @@ services:
       localstack:
         condition: service_healthy
     environment:
-      <<: [*aws-local, *jwt]
+      <<: [*aws-local, *jwt, *tracing]
       AUTH_CLIENT_SECRET: ${AUTH_UPLOAD_CLIENT_SECRET:-local-upload-secret}
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 8080
@@ -246,7 +292,7 @@ services:
       rag-auth-service:
         condition: service_healthy
     environment:
-      <<: [*aws-local, *jwt]
+      <<: [*aws-local, *jwt, *tracing]
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 8080
       DATABASE_URL: jdbc:postgresql://document-processing-db:5432/document_processing?options=-c%20TimeZone=UTC
@@ -273,7 +319,7 @@ services:
       rag-document-processing-service:
         condition: service_healthy
     environment:
-      <<: [*aws-local, *jwt]
+      <<: [*aws-local, *jwt, *tracing]
       AUTH_CLIENT_SECRET: ${AUTH_EMBEDDING_CLIENT_SECRET:-local-embedding-secret}
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 8080
@@ -311,7 +357,7 @@ services:
       ollama-pull:
         condition: service_completed_successfully
     environment:
-      <<: *jwt
+      <<: [*jwt, *tracing]
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 8080
       EMBEDDING_SERVICE_BASE_URL: http://rag-embedding-service:8080
@@ -349,3 +395,5 @@ volumes:
   embedding-db-data:
   ollama-data:
   reranker-data:
+  prometheus-data:
+  grafana-data:

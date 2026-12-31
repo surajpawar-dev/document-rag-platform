@@ -1,0 +1,15 @@
+# Scrapes every service's /actuator/prometheus inside the compose network.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: rag-services
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets:
+          - rag-auth-service:8080
+          - rag-upload-service:8080
+          - rag-document-processing-service:8080
+          - rag-embedding-service:8080
+          - rag-query-service:8080

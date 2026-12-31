@@ -1,0 +1,9 @@
+apiVersion: 1
+
+providers:
+  - name: rag-platform
+    folder: RAG platform
+    type: file
+    disableDeletion: true
+    options:
+      path: /var/lib/grafana/dashboards

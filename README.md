@@ -248,6 +248,10 @@ Do not use it unchanged for production.
 | http://localhost:4566 | LocalStack (S3 and SQS) |
 | http://localhost:11434 | Ollama |
 | http://localhost:8090 | Reranker, only with `--profile reranker` |
+| `localhost:6379` | Redis question cache, only with `--profile cache` |
+| http://localhost:16686 | Jaeger traces, only with `--profile observability` |
+| http://localhost:9090 | Prometheus, only with `--profile observability` |
+| http://localhost:3001 | Grafana (`admin` / `admin` unless `GRAFANA_ADMIN_PASSWORD` is set), only with `--profile observability` |
 | `localhost:5433`, `localhost:5434`, `localhost:5435` | PostgreSQL for processing, embeddings and auth |
 
 ### Settings
@@ -407,6 +411,41 @@ python3 eval/run_eval.py              # later runs
 
 It needs only Python 3.10+. Run it before and after changing chunking, search, the prompt or the
 model. See [eval/README.md](eval/README.md).
+
+## Traces, metrics and dashboards
+
+Every service records traces with Micrometer Tracing and sends them over OTLP. Every service also
+publishes Prometheus metrics at `/actuator/prometheus`. Start the tools with:
+
+```bash
+TRACING_EXPORT_ENABLED=true docker compose --profile observability up -d
+```
+
+- **Jaeger** at http://localhost:16686 shows one trace per request. A question is one trace
+  through the query and embedding services and the model call. Each queue message also gets its
+  own trace, named `rag.sqs.message` and tagged with the queue. In the embedding service it also
+  carries `document.id`, so you can search Jaeger by document.
+- **Prometheus** at http://localhost:9090 scrapes all five services every 15 seconds
+  (`observability/prometheus/prometheus.yml`).
+- **Grafana** at http://localhost:3001 opens with the **RAG platform** dashboard
+  (`observability/grafana/dashboards/rag-platform.json`). It shows:
+  - requests, latency and errors for each service
+  - queue messages, the outbox, chunks embedded and model and search times
+  - the question cache, circuit breakers, heap and threads
+
+Health checks, metric scrapes, login checks and the queue pollers' timers are left out of traces,
+so a trace only shows real work. Each log line carries `[traceId-spanId]`, so you can go from a
+log line to its trace.
+
+| Variable | Default | What it changes |
+| --- | --- | --- |
+| `TRACING_EXPORT_ENABLED` | `false` | Send spans to the collector. Leave it off when no collector is running |
+| `OTLP_TRACING_ENDPOINT` | `http://localhost:4318/v1/traces` (`http://jaeger:4318/v1/traces` in compose) | Where spans are sent |
+| `TRACING_SAMPLING_PROBABILITY` | `1.0` | Share of requests that are traced. Lower it, for example to `0.1`, under real load |
+
+In the shared environments, point `OTLP_TRACING_ENDPOINT` at your collector, such as an
+OpenTelemetry Collector, Tempo or AWS X-Ray through ADOT, and set it in the service's settings
+file in S3.
 
 ## Higher Environments
 
