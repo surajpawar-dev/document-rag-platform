@@ -1,4 +1,5 @@
 import { authFetch } from "./auth";
+import { contentTypeOf, withContentType } from "./fileTypes";
 import { apiConfig } from "./config";
 import { ApiError, requestJson } from "./http";
 import { readProblem } from "./problem";
@@ -11,7 +12,7 @@ export async function initiateUpload(file: File, title: string, uploadedBy: stri
       bookId: "default",
       title,
       fileName: file.name,
-      contentType: file.type || "application/pdf",
+      contentType: contentTypeOf(file),
       size: file.size,
       uploadedBy,
       checksum,
@@ -22,7 +23,7 @@ export async function initiateUpload(file: File, title: string, uploadedBy: stri
 
 export async function uploadContent(fileId: string, file: File) {
   const formData = new FormData();
-  formData.append("file", file);
+  formData.append("file", withContentType(file));
 
   const response = await authFetch(`${apiConfig.uploadBase}/api/uploads/${fileId}/content`, {
     method: "POST",
@@ -62,7 +63,7 @@ async function uploadToPresignedUrl(uploadUrl: string, file: File) {
   // Plain fetch on purpose: the presigned URL carries its own signature and must not get the token.
   const response = await fetch(uploadUrl, {
     method: "PUT",
-    headers: { "Content-Type": file.type || "application/pdf" },
+    headers: { "Content-Type": contentTypeOf(file) },
     body: file
   });
   if (!response.ok) {
@@ -71,7 +72,7 @@ async function uploadToPresignedUrl(uploadUrl: string, file: File) {
 }
 
 /**
- * Uploads a PDF with the strategy the upload service picks for its size:
+ * Uploads a document (PDF, Word, text, Markdown or HTML) with the strategy the upload service picks for its size:
  * small files go through the service, larger ones straight to S3 with a presigned URL.
  */
 export async function uploadDocument(file: File, title: string, uploadedBy: string) {

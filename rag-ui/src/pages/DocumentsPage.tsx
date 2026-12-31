@@ -130,7 +130,7 @@ export function DocumentsPage() {
               ))
             ) : (
               <tr>
-                <td colSpan={5} className="empty-cell">Upload a PDF to populate document management.</td>
+                <td colSpan={5} className="empty-cell">Upload a document to populate document management.</td>
               </tr>
             )}
           </tbody>

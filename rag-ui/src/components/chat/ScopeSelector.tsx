@@ -4,7 +4,7 @@ import type { CollectionRecord, DocumentRecord, SearchMode, SearchScope } from "
 const modes: Array<{ value: SearchMode; label: string; description: string; icon: typeof Bot }> = [
   { value: "GENERAL", label: "General AI", description: "Direct LLM call", icon: Bot },
   { value: "ALL_DOCUMENTS", label: "All Documents", description: "Search every indexed file", icon: Library },
-  { value: "SPECIFIC", label: "Specific Documents", description: "Search selected PDFs", icon: Files },
+  { value: "SPECIFIC", label: "Specific Documents", description: "Search selected documents", icon: Files },
   { value: "COLLECTION", label: "Collections", description: "Search one folder", icon: FolderSearch }
 ];
 
