@@ -1,12 +1,18 @@
-import { FolderPlus, Trash2 } from "lucide-react";
+import { FolderPlus, LogOut, Trash2, Users } from "lucide-react";
 import { FormEvent, useState } from "react";
+import { useAuth } from "../auth/AuthContext";
+import { CollectionSharing } from "../components/collections/CollectionSharing";
 import { PageHeader } from "../components/ui/PageHeader";
 import { notifyChanged, useServerList } from "../lib/changes";
-import { createCollection, deleteCollection, listCollections } from "../lib/collectionsApi";
+import { createCollection, deleteCollection, listCollections, unshareCollection } from "../lib/collectionsApi";
 import { listDocuments } from "../lib/documentsApi";
 
 export function CollectionsPage() {
-  const { items: collections, error: loadError } = useServerList("collections", listCollections);
+  const { items: allCollections, error: loadError } = useServerList("collections", listCollections);
+  const { settings, user } = useAuth();
+  const collections = allCollections.filter((collection) => !collection.readOnly);
+  const sharedWithMe = allCollections.filter((collection) => collection.readOnly);
+  const canShare = settings.loginRequired && Boolean(user?.email);
   const documents = useServerList("documents", listDocuments).items;
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -38,13 +44,24 @@ export function CollectionsPage() {
     }
   };
 
+  const leave = async (id: string) => {
+    if (!user?.email) return;
+    setError("");
+    try {
+      await unshareCollection(id, user.email);
+      notifyChanged("collections");
+    } catch (leaveError) {
+      setError(leaveError instanceof Error ? leaveError.message : "Could not leave the collection.");
+    }
+  };
+
   const toggleDocument = (id: string) => {
     setSelectedDocs((current) => (current.includes(id) ? current.filter((item) => item !== id) : [...current, id]));
   };
 
   return (
     <div className="page-stack">
-      <PageHeader title="Collections" description="Create focused search groups for collection-scoped chat." />
+      <PageHeader title="Collections" description="Create focused search groups for collection-scoped chat, and share them with teammates to read." />
       {error || loadError ? <div className="error-box">{error || loadError}</div> : null}
 
       <form className="collection-builder glass-panel" onSubmit={(event) => void submit(event)}>
@@ -82,12 +99,38 @@ export function CollectionsPage() {
               <button title="Delete collection" onClick={() => void remove(collection.id)}>
                 <Trash2 size={16} />
               </button>
+              <CollectionSharing collection={collection} canShare={canShare} />
             </article>
           ))
         ) : (
           <div className="empty-state glass-panel">No collections yet.</div>
         )}
       </section>
+
+      {sharedWithMe.length ? (
+        <section className="shared-collections" aria-labelledby="shared-with-you">
+          <h2 id="shared-with-you" className="section-heading">
+            <Users size={17} />
+            Shared with you
+          </h2>
+          <p className="muted">You can search these in chat. Only their owner can change them.</p>
+          <div className="collection-grid">
+            {sharedWithMe.map((collection) => (
+              <article className="collection-card shared glass-panel" key={collection.id}>
+                <div>
+                  <h2>{collection.name}</h2>
+                  <p>{collection.description || "No description"}</p>
+                  <p className="shared-by">Shared by {collection.ownerEmail ?? "a teammate"} · read only</p>
+                </div>
+                <span>{collection.documentIds.length} documents</span>
+                <button title="Leave this shared collection" onClick={() => void leave(collection.id)}>
+                  <LogOut size={16} />
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

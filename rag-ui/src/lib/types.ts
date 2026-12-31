@@ -116,6 +116,11 @@ export interface CollectionRecord {
   documentIds: string[];
   createdAt: string;
   updatedAt?: string;
+  /** True when a teammate shared this collection with you: you can search it but not change it. */
+  readOnly?: boolean;
+  ownerEmail?: string;
+  /** Who you shared your collection with. Empty for a collection shared with you. */
+  sharedWith?: string[];
 }
 
 export interface FileMetadataResponse {

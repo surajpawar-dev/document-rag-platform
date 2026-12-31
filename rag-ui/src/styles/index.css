@@ -1178,3 +1178,96 @@ dd {
 .saved-answer-note .link-button {
   font-size: 0.82rem;
 }
+
+.collection-sharing {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.share-members {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.share-members li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 4px 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-soft);
+  font-size: 0.82rem;
+}
+
+.collection-card .share-members .chip-remove {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.collection-card .share-members .chip-remove:hover {
+  color: var(--text);
+}
+
+.share-form {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.share-form input {
+  min-width: 0;
+}
+
+.collection-card .share-form button {
+  width: auto;
+  height: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+}
+
+.share-hint,
+.share-error {
+  margin: 0;
+  font-size: 0.82rem;
+}
+
+.share-error {
+  color: var(--danger, #ff8a8a);
+}
+
+.shared-collections {
+  display: grid;
+  gap: 10px;
+}
+
+.shared-collections > p {
+  margin: 0;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 1.05rem;
+}
+
+.collection-card .shared-by {
+  margin: 6px 0 0;
+  font-size: 0.8rem;
+  color: var(--accent-2);
+}

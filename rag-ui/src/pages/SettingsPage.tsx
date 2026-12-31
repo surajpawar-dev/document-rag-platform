@@ -36,7 +36,7 @@ export function SettingsPage() {
         <article className="settings-card glass-panel">
           <h2>Integration Notes</h2>
           <p>General AI sends a direct LLM request through the query service without document retrieval. Document and collection modes use embedding search before calling the LLM.</p>
-          <p>Collections are mapped client-side to document IDs until backend collection endpoints are added.</p>
+          <p>Collections are kept on the server. You can share one with a teammate by their sign-in email so they can search it, while only you can change it.</p>
         </article>
       </section>
     </div>
