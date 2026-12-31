@@ -1,4 +1,5 @@
 import { authFetch } from "./auth";
+import { readProblem } from "./problem";
 
 export class ApiError extends Error {
   constructor(
@@ -19,13 +20,8 @@ export async function requestJson<T>(url: string, init?: RequestInit): Promise<T
   const response = await authFetch(url, { ...init, headers });
 
   if (!response.ok) {
-    let payload: unknown;
-    try {
-      payload = await response.json();
-    } catch {
-      payload = await response.text();
-    }
-    throw new ApiError(`Request failed with status ${response.status}`, response.status, payload);
+    const problem = await readProblem(response, `Request failed with status ${response.status}`);
+    throw new ApiError(problem.message, response.status, problem);
   }
 
   if (response.status === 204) {

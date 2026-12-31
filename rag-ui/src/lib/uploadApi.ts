@@ -1,6 +1,7 @@
 import { authFetch } from "./auth";
 import { apiConfig } from "./config";
-import { requestJson } from "./http";
+import { ApiError, requestJson } from "./http";
+import { readProblem } from "./problem";
 import type { FileMetadataResponse, InitiateUploadResponse } from "./types";
 
 export async function initiateUpload(file: File, title: string, uploadedBy: string, checksum?: string) {
@@ -29,7 +30,8 @@ export async function uploadContent(fileId: string, file: File) {
   });
 
   if (!response.ok) {
-    throw new Error(`Upload failed with status ${response.status}`);
+    const problem = await readProblem(response, `Upload failed with status ${response.status}`);
+    throw new ApiError(problem.message, response.status, problem);
   }
 
   return response.json() as Promise<FileMetadataResponse>;

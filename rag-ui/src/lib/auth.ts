@@ -1,3 +1,4 @@
+import { readProblem } from "./problem";
 import { apiConfig } from "./config";
 
 export interface AuthUser {
@@ -90,14 +91,8 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
     body: JSON.stringify(body)
   });
   if (!response.ok) {
-    let message = `Request failed with status ${response.status}`;
-    try {
-      const payload = (await response.json()) as { message?: string };
-      if (payload.message) message = payload.message;
-    } catch {
-      // keep the generic message
-    }
-    throw new AuthError(message, response.status);
+    const problem = await readProblem(response, `Request failed with status ${response.status}`);
+    throw new AuthError(problem.message, response.status);
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
