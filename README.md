@@ -394,6 +394,20 @@ too. `npm run build` type-checks and builds the production files into `dist/`.
 - Answers come from a local Ollama model. Moving to a hosted model such as one on Amazon Bedrock
   is a change to `rag-query-service`'s LLM client and is not part of this setup.
 
+## Answer quality
+
+`eval/` holds 24 questions with known answers over four test documents, and a script that asks
+them through the query service and reports answer accuracy, retrieval hit rate, how often it
+says "not enough information" when it should, and latency:
+
+```bash
+python3 eval/run_eval.py --upload     # first run: upload the test PDFs, then score
+python3 eval/run_eval.py              # later runs
+```
+
+It needs only Python 3.10+. Run it before and after changing chunking, search, the prompt or the
+model. See [eval/README.md](eval/README.md).
+
 ## Higher Environments
 
 For dev, staging, or production deployments, run the services with:
