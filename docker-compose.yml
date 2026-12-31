@@ -183,6 +183,10 @@ services:
       AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-admin12345}
       AUTH_EMBEDDING_CLIENT_SECRET: ${AUTH_EMBEDDING_CLIENT_SECRET:-local-embedding-secret}
       AUTH_UPLOAD_CLIENT_SECRET: ${AUTH_UPLOAD_CLIENT_SECRET:-local-upload-secret}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:3000/auth-api/oauth2/google/callback}
+      AUTH_UI_BASE_URL: ${AUTH_UI_BASE_URL:-http://localhost:3000}
       CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
     volumes:
       - "auth-keys:/keys"

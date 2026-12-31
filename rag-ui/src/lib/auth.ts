@@ -10,6 +10,7 @@ export interface AuthUser {
 export interface AuthSettings {
   loginRequired: boolean;
   registrationEnabled: boolean;
+  googleEnabled: boolean;
 }
 
 interface TokenResponse {
@@ -101,6 +102,8 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
+const noLogin: AuthSettings = { loginRequired: false, registrationEnabled: false, googleEnabled: false };
+
 /**
  * Asks the auth service whether sign-in is needed. When the auth service cannot be reached the
  * platform is treated as running without login, which is the local default.
@@ -109,11 +112,12 @@ export async function fetchAuthSettings(): Promise<AuthSettings> {
   try {
     const response = await fetch(authUrl("/settings"));
     if (!response.ok) {
-      return { loginRequired: false, registrationEnabled: false };
+      return noLogin;
     }
-    return (await response.json()) as AuthSettings;
+    const settings = (await response.json()) as Partial<AuthSettings>;
+    return { ...noLogin, ...settings };
   } catch {
-    return { loginRequired: false, registrationEnabled: false };
+    return noLogin;
   }
 }
 
@@ -126,6 +130,18 @@ export async function login(email: string, password: string) {
 export async function register(email: string, password: string, displayName?: string) {
   await postJson<AuthUser>("/register", { email, password, displayName: displayName || undefined });
   return login(email, password);
+}
+
+/** Address that starts "Sign in with Google"; the browser comes back to /login/google. */
+export function googleSignInUrl(redirectPath: string) {
+  return `${apiConfig.authBase}/oauth2/google/authorize?redirect=${encodeURIComponent(redirectPath)}`;
+}
+
+/** Swaps the one-time code from the Google sign-in for tokens. Returns the page to open next. */
+export async function exchangeGoogleCode(code: string) {
+  const result = await postJson<{ tokens: TokenResponse; redirectPath: string }>("/google/exchange", { code });
+  storeTokens(result.tokens);
+  return result.redirectPath;
 }
 
 export async function logout() {

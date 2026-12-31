@@ -25,7 +25,11 @@ const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
-  const [settings, setSettings] = useState<AuthSettings>({ loginRequired: false, registrationEnabled: false });
+  const [settings, setSettings] = useState<AuthSettings>({
+    loginRequired: false,
+    registrationEnabled: false,
+    googleEnabled: false
+  });
   const [user, setUser] = useState<AuthUser | null>(currentUser());
 
   useEffect(() => onSessionChange(setUser), []);
