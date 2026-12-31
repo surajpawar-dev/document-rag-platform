@@ -389,7 +389,7 @@ services:
       LLM_BASE_URL: http://ollama:11434
       LLM_MODEL: ${LLM_MODEL:-llama3.1}
       QUERY_SEARCH_MODE: ${SEARCH_MODE:-hybrid}
-      RERANKER_PROVIDER: ${RERANKER_PROVIDER:-none}
+      RERANKER_PROVIDER: ${RERANKER_PROVIDER:-local}
       RERANKER_BASE_URL: http://reranker:80
     ports:
       - "8083:8080"
