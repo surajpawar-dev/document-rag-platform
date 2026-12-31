@@ -212,10 +212,13 @@ Every other setting is in the service READMEs.
 | --- | --- | --- | --- |
 | `document-uploaded` | upload | processing | A PDF is in S3 |
 | `document-ready` | processing | embedding | The PDF is chunked |
-| `embedding-created` | embedding | processing | The chunks are embedded, so the document becomes `INDEXED` |
+| `embedding-created` | embedding | processing | The chunks are embedded, so the document becomes `INDEXED` (or `FAILED` when embedding gave up) |
 
-A message that fails stays on its queue and is tried again after its visibility timeout (300
-seconds). After 5 failed tries it moves to `<queue>-dlq`.
+A message that fails stays on its queue and is tried again. The embedding service retries a failed
+job after 10s, 20s, 40s and 80s instead of the 300-second visibility timeout; the other queues
+retry after their visibility timeout. After 5 failed tries a message moves to `<queue>-dlq`. When
+embedding gives up, it sends a `FAILED` event on `embedding-created` and the document shows as
+`FAILED` with the reason, so you can reprocess it from the UI.
 
 ### Check it works
 
@@ -252,7 +255,8 @@ seconds). After 5 failed tries it moves to `<queue>-dlq`.
 | `ollama-pull` is still running | The first model download takes several minutes. `docker compose logs -f ollama-pull` shows progress |
 | `QueueDoesNotExist` or `NoSuchBucket` in a log | The LocalStack init script did not run. On Windows, make sure `localstack/init/ready.d/init-aws.sh` has LF line endings (`.gitattributes` keeps them; clone again if you changed `core.autocrlf`) |
 | `port is already allocated` | Another program, or a service's own compose stack, uses that port. Stop it with `docker compose down` in that folder |
-| A document stays `READY` | The embedding step failed. `docker compose logs rag-embedding-service`, then check the DLQ below |
+| A document stays `READY` | The embedding step is still retrying (about 3 minutes in total). `docker compose logs rag-embedding-service` shows each attempt |
+| A document is `FAILED` with `Embedding failed: …` | Embedding gave up after 5 tries, usually because Ollama or OpenSearch was down. Fix that, then reprocess the document in the UI |
 | A document is `FAILED` | `curl localhost:8081/documents/<fileId>/status` shows the reason |
 | The answer is slow | The first question loads the model. Try a smaller `LLM_MODEL` |
 | Empty service folders after cloning | Run `git submodule update --init --recursive` |
