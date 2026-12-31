@@ -161,6 +161,20 @@ services:
     volumes:
       - "reranker-data:/data"
 
+  # Optional cache of search question embeddings for the embedding service. Start it with
+  #   QUERY_CACHE_ENABLED=true docker compose --profile cache up -d
+  redis:
+    image: redis:7-alpine
+    profiles: ["cache"]
+    command: ["redis-server", "--save", "", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
   rag-auth-service:
     build:
       context: ./rag-auth-service
@@ -282,6 +296,8 @@ services:
       SQS_LISTENER_ENABLED: "true"
       SEARCH_MODE: ${SEARCH_MODE:-hybrid}
       SEARCH_HYBRID_TECHNIQUE: ${SEARCH_HYBRID_TECHNIQUE:-rrf}
+      QUERY_CACHE_ENABLED: ${QUERY_CACHE_ENABLED:-false}
+      REDIS_HOST: redis
     ports:
       - "8082:8080"
     healthcheck: *spring-healthcheck
