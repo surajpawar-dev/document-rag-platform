@@ -867,3 +867,25 @@ dd {
   background: var(--bg-soft);
   color: var(--text);
 }
+
+.status-cell {
+  display: inline-grid;
+  gap: 6px;
+  min-width: 110px;
+}
+
+.status-progress {
+  display: block;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.status-progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: inherit;
+  transition: width 0.4s ease;
+}

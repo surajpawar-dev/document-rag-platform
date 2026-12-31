@@ -1,6 +1,7 @@
 import { authFetch } from "./auth";
 import { readProblem } from "./problem";
 import { apiConfig } from "./config";
+import { readEventStream } from "./sse";
 import type { BackendQueryRequest, ChatRequestPayload, QueryStreamEvent } from "./types";
 
 function toBackendQueryRequest(payload: ChatRequestPayload): BackendQueryRequest {
@@ -40,32 +41,11 @@ export async function streamQuery(
     throw new Error("Unable to start chat stream.");
   }
 
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) break;
-
-    buffer += decoder.decode(value, { stream: true });
-    const frames = buffer.split(/\n\n/);
-    buffer = frames.pop() ?? "";
-
-    for (const frame of frames) {
-      const dataLines = frame
-        .split("\n")
-        .filter((line) => line.startsWith("data:"))
-        .map((line) => line.slice(5).trim());
-
-      if (!dataLines.length) continue;
-      const data = dataLines.join("\n");
-      if (data === "[DONE]") {
-        onEvent({ type: "done" });
-        continue;
-      }
-
-      onEvent(JSON.parse(data) as QueryStreamEvent);
+  await readEventStream(response.body, (frame) => {
+    if (frame.data === "[DONE]") {
+      onEvent({ type: "done" });
+      return;
     }
-  }
+    onEvent(JSON.parse(frame.data) as QueryStreamEvent);
+  });
 }

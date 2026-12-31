@@ -1,10 +1,11 @@
 import { Eye, RefreshCw, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { DocumentUpload } from "../components/documents/DocumentUpload";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { notifyChanged, useServerList } from "../lib/changes";
+import { watchDocumentProgress, type DocumentProgress } from "../lib/documentEvents";
 import { deleteDocument, getDocument, getDocumentChunks, listDocuments, reprocessDocument } from "../lib/documentsApi";
 import { uploadDocument } from "../lib/uploadApi";
 import type { DocumentRecord } from "../lib/types";
@@ -22,6 +23,38 @@ export function DocumentsPage() {
   const replace = (next: DocumentRecord) => {
     setSaved((current) => current.map((item) => (item.id === next.id ? { ...item, ...next } : item)));
   };
+
+  const connectedBefore = useRef(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    const apply = (update: DocumentProgress) => (item: DocumentRecord) =>
+      item.id === update.documentId
+        ? {
+            ...item,
+            processingStatus: update.status,
+            progress: update.progress,
+            chunkCount: update.chunkCount ?? item.chunkCount,
+            failureReason: update.failureReason ?? undefined
+          }
+        : item;
+    void watchDocumentProgress(
+      {
+        onProgress: (update) => {
+          setSaved((current) => current.map(apply(update)));
+          setPending((current) => current.map(apply(update)));
+          setSelected((current) => (current ? apply(update)(current) : current));
+          if (update.status === "INDEXED" || update.status === "FAILED") notifyChanged("documents");
+        },
+        onConnected: () => {
+          // A stream that opens again may have missed changes, so load the list once more.
+          if (connectedBefore.current) notifyChanged("documents");
+          connectedBefore.current = true;
+        }
+      },
+      controller.signal
+    );
+    return () => controller.abort();
+  }, [setSaved]);
 
   const upload = async (file: File, title: string) => {
     setError("");
@@ -119,7 +152,7 @@ export function DocumentsPage() {
                     <span>{document.fileName}</span>
                   </td>
                   <td>{new Date(document.uploadDate).toLocaleString()}</td>
-                  <td><StatusBadge status={document.processingStatus} /></td>
+                  <td><StatusBadge status={document.processingStatus} progress={document.progress} /></td>
                   <td>{document.chunkCount ?? "-"}</td>
                   <td className="icon-actions">
                     <button title="View" onClick={() => void viewDocument(document)}><Eye size={16} /></button>

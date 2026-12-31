@@ -89,6 +89,8 @@ export interface DocumentRecord {
   language?: string;
   chunkCount?: number;
   failureReason?: string;
+  /** How far processing has got, from 0 to 100, while live progress is on. */
+  progress?: number;
 }
 
 export interface CollectionRecord {
