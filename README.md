@@ -35,6 +35,90 @@ time.
 On Windows, use Docker Desktop with the WSL 2 backend. On Linux, OpenSearch also needs
 `sudo sysctl -w vm.max_map_count=262144`.
 
+## Required configuration
+
+What the platform needs, which service uses it, and how it is provided. Locally, the compose
+file provides all of it, so you only need Docker. For dev, staging or production you create the
+resources once and pass their names to the services as environment variables.
+
+| Resource | Default name | Used by | Locally | In AWS |
+| --- | --- | --- | --- | --- |
+| S3 bucket | `documents` | upload (write), processing (read) | LocalStack, created by `localstack/init/ready.d/init-aws.sh` with CORS | Create it (script below); block public access; CORS for the UI's origin |
+| SQS queue | `document-uploaded` + `document-uploaded-dlq` | upload → processing | LocalStack init script | Create it (script below) |
+| SQS queue | `document-ready` + `document-ready-dlq` | processing → embedding | LocalStack init script | Create it (script below) |
+| SQS queue | `embedding-created` + `embedding-created-dlq` | embedding → processing | LocalStack init script | Create it (script below) |
+| PostgreSQL 16 | database `document_processing` | processing | `document-processing-db`, port 5433 | Amazon RDS or Aurora PostgreSQL: an empty database and its owner. Flyway creates the tables |
+| PostgreSQL 16 | database `embedding` | embedding | `embedding-db`, port 5434 | Same, as a second database |
+| OpenSearch 2.x with k-NN | index `files` (upload metadata) and `document_embeddings_v1` with aliases `document_embeddings_read` / `_write` | upload, embedding | `opensearch`, port 9200 | Amazon OpenSearch Service. Both services create their index on startup if their user may |
+| Ollama | models `nomic-embed-text` and `llama3.1` | embedding, query | `ollama` container; `ollama-pull` downloads the models | An Ollama server on an internal address with both models pulled |
+| AWS credentials | | upload, processing, embedding | `test` / `test`, set by compose | One IAM role per service (policies below) |
+| JWT issuer | | embedding, query | Off | Your identity provider; JWT checks are on by default in the `prod` profile |
+
+Each service README has a **Required configuration** section that lists every environment
+variable that service needs, marked required or optional, locally and in AWS.
+
+### Create the AWS resources
+
+Run once per environment with the AWS CLI signed in to the target account. It creates the
+bucket and all three queues, each with its dead-letter queue, the same way the LocalStack init
+script does:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+REGION=${REGION:-us-east-1}
+BUCKET=${BUCKET:-documents-dev}               # bucket names are global, so pick a unique one
+UI_ORIGIN=${UI_ORIGIN:-https://rag.example.com}
+export AWS_REGION=$REGION
+
+if [ "$REGION" = "us-east-1" ]; then
+  aws s3api create-bucket --bucket "$BUCKET"
+else
+  aws s3api create-bucket --bucket "$BUCKET" --create-bucket-configuration LocationConstraint="$REGION"
+fi
+aws s3api put-public-access-block --bucket "$BUCKET" --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
+aws s3api put-bucket-cors --bucket "$BUCKET" --cors-configuration "{\"CORSRules\":[{
+  \"AllowedOrigins\":[\"$UI_ORIGIN\"],\"AllowedMethods\":[\"GET\",\"PUT\",\"POST\",\"HEAD\"],
+  \"AllowedHeaders\":[\"*\"],\"ExposeHeaders\":[\"ETag\"],\"MaxAgeSeconds\":3000}]}"
+
+create_queue_with_dlq() {
+  dlq_url=$(aws sqs create-queue --queue-name "$1-dlq" --query QueueUrl --output text)
+  dlq_arn=$(aws sqs get-queue-attributes --queue-url "$dlq_url" --attribute-names QueueArn \
+    --query Attributes.QueueArn --output text)
+  aws sqs create-queue --queue-name "$1" --query QueueUrl --output text --attributes "{
+    \"VisibilityTimeout\":\"300\",
+    \"RedrivePolicy\":\"{\\\"deadLetterTargetArn\\\":\\\"$dlq_arn\\\",\\\"maxReceiveCount\\\":\\\"5\\\"}\"}"
+}
+create_queue_with_dlq document-uploaded
+create_queue_with_dlq document-ready
+create_queue_with_dlq embedding-created
+```
+
+It prints the three queue URLs; pass them to the services as `DOCUMENT_UPLOADED_QUEUE_URL`,
+`DOCUMENT_READY_QUEUE_URL` and `EMBEDDING_CREATED_QUEUE_URL`. To keep environments apart in one
+account, add a suffix to the names (for example `document-ready-staging`).
+
+Databases, as the PostgreSQL admin user:
+
+```sql
+CREATE USER document_processing WITH PASSWORD '<strong password>';
+CREATE DATABASE document_processing OWNER document_processing;
+CREATE USER embedding WITH PASSWORD '<strong password>';
+CREATE DATABASE embedding OWNER embedding;
+```
+
+### IAM permissions per service
+
+| Service | S3 (bucket objects) | SQS |
+| --- | --- | --- |
+| `rag-upload-service` | `s3:PutObject`, `s3:GetObject`, `s3:AbortMultipartUpload`, `s3:ListMultipartUploadParts` | `sqs:SendMessage` on `document-uploaded` |
+| `rag-document-processing-service` | `s3:GetObject` | `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` on `document-uploaded` and `embedding-created`; `sqs:SendMessage` on `document-ready` |
+| `rag-embedding-service` | none | `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` on `document-ready`; `sqs:SendMessage` on `embedding-created` |
+| `rag-query-service` | none | none |
+
+Each service README has the matching IAM policy as JSON.
+
 ## Clone
 
 Clone the parent and all services in one command:
