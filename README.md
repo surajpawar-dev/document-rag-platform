@@ -447,6 +447,16 @@ git push -u origin update-upload-service
 
 and open a pull request in this repository.
 
+## CI
+
+Each repository runs its own checks on GitHub Actions for every pull request and every push to
+`main`:
+
+| Repository | What runs |
+| --- | --- |
+| Each service | `./mvnw verify` (tests and the formatting check) and a Docker image build |
+| This one | UI lint, type check and build, the UI image, `docker compose config`, and a check that every submodule is checked out |
+
 ## Naming Convention
 
 Use `rag-<capability>-service` for backend services added to this platform.
