@@ -11,6 +11,8 @@ export interface SearchScope {
 export interface ChatRequestPayload extends SearchScope {
   question: string;
   conversationId?: string;
+  /** Answer afresh even if the same question was answered a moment ago. */
+  fresh?: boolean;
 }
 
 export interface BackendQueryRequest {
@@ -20,6 +22,7 @@ export interface BackendQueryRequest {
   documentIds?: string[];
   includeSources?: boolean;
   conversationId?: string;
+  fresh?: boolean;
 }
 
 export interface SourceChunk {
@@ -46,6 +49,8 @@ export interface QueryStreamEvent {
   sources?: SourceChunk[] | null;
   conversationId?: string;
   messageId?: string;
+  /** Set when the answer is a saved one given again for a repeat question: when it was first given. */
+  savedAt?: string;
 }
 
 export type FeedbackRating = "UP" | "DOWN";
@@ -61,6 +66,8 @@ export interface ChatMessage {
   /** True once the server has saved the message, so it can be rated. */
   saved?: boolean;
   feedback?: FeedbackRating;
+  /** When the answer was first given, for an answer given again for a repeat question. */
+  savedAt?: string;
 }
 
 export interface ConversationSummary {

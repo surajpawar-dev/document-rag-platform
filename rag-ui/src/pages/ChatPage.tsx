@@ -74,7 +74,7 @@ export function ChatPage() {
     return created.id;
   };
 
-  const sendQuestion = async (question: string) => {
+  const sendQuestion = async (question: string, fresh = false) => {
     const now = new Date().toISOString();
     const validation = validateScope();
     if (validation) {
@@ -100,12 +100,13 @@ export function ChatPage() {
           conversationId,
           mode: scope.mode,
           documentIds: scope.mode === "COLLECTION" ? collections.find((item) => item.id === scope.collectionId)?.documentIds ?? [] : scope.documentIds,
-          collectionId: scope.collectionId
+          collectionId: scope.collectionId,
+          fresh
         },
         (event) => {
           if (event.type === "token") updateAnswer(answerId, (message) => ({ ...message, content: message.content + (event.content ?? "") }));
           if (event.type === "sources") updateAnswer(answerId, (message) => ({ ...message, sources: event.sources ?? [] }));
-          if (event.type === "done") updateAnswer(answerId, (message) => ({ ...message, id: event.messageId ?? message.id, saved: Boolean(event.messageId), isStreaming: false }));
+          if (event.type === "done") updateAnswer(answerId, (message) => ({ ...message, id: event.messageId ?? message.id, saved: Boolean(event.messageId), savedAt: event.savedAt, isStreaming: false }));
         },
         abortController.signal
       );
@@ -117,6 +118,12 @@ export function ChatPage() {
       abortRef.current = null;
       notifyChanged("conversations");
     }
+  };
+
+  const askAgain = (answerId: string) => {
+    const index = messages.findIndex((message) => message.id === answerId);
+    const question = messages.slice(0, index).reverse().find((message) => message.role === "user");
+    if (question) void sendQuestion(question.content, true);
   };
 
   const stopStreaming = () => {
@@ -151,7 +158,9 @@ export function ChatPage() {
 
       <section className="chat-thread">
         {messages.length ? messages.map((message) => (
-            <ChatMessage key={message.id} message={message} onRate={sessionId && message.saved ? rate(message.id) : undefined} />
+            <ChatMessage key={message.id} message={message} onRate={sessionId && message.saved ? rate(message.id) : undefined}
+              onAskAgain={message.savedAt && !isStreaming ? () => askAgain(message.id) : undefined}
+            />
           )) : <WelcomeScreen onPrompt={sendQuestion} />}
       </section>
 

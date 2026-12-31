@@ -1,4 +1,4 @@
-import { Bot, UserRound } from "lucide-react";
+import { Bot, History, UserRound } from "lucide-react";
 import { useMemo, useState } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -12,9 +12,17 @@ interface ChatMessageProps {
   message: ChatMessageType;
   /** Given for a saved answer that can be rated. */
   onRate?: (rating: FeedbackRating | null, comment?: string) => Promise<void>;
+  /** Given for a saved answer to a repeat question, to answer it afresh. */
+  onAskAgain?: () => void;
 }
 
-export function ChatMessage({ message, onRate }: ChatMessageProps) {
+function savedTime(savedAt: string) {
+  const when = new Date(savedAt);
+  const sameDay = when.toDateString() === new Date().toDateString();
+  return sameDay ? when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : when.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+}
+
+export function ChatMessage({ message, onRate, onAskAgain }: ChatMessageProps) {
   const [opened, setOpened] = useState<Citation | null>(null);
   const canRate = Boolean(onRate) && message.role === "assistant" && !message.isStreaming && !message.error && Boolean(message.content);
   const citations = useMemo(() => groupCitations(message.sources ?? []), [message.sources]);
@@ -55,6 +63,17 @@ export function ChatMessage({ message, onRate }: ChatMessageProps) {
           {linked}
         </ReactMarkdown>
         {message.isStreaming ? <span className="streaming-cursor" /> : null}
+        {message.savedAt && !message.isStreaming ? (
+          <div className="saved-answer-note">
+            <History size={14} aria-hidden="true" />
+            <span>Same answer as at {savedTime(message.savedAt)}, so no new search was needed.</span>
+            {onAskAgain ? (
+              <button type="button" className="link-button" onClick={onAskAgain}>
+                Ask again
+              </button>
+            ) : null}
+          </div>
+        ) : null}
         {citations.length ? <SourceCitations citations={citations} onOpen={setOpened} /> : null}
         {canRate && onRate ? <AnswerFeedback rating={message.feedback} onRate={onRate} /> : null}
       </div>
