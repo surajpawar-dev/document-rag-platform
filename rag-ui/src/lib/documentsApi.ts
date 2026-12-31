@@ -1,6 +1,8 @@
 import { apiConfig } from "./config";
-import { requestJson } from "./http";
-import type { DocumentRecord, DocumentResponse, DocumentStatusResponse, Page } from "./types";
+import { authFetch } from "./auth";
+import { ApiError, requestJson } from "./http";
+import { readProblem } from "./problem";
+import type { ChunkRecord, DocumentRecord, DocumentResponse, DocumentStatusResponse, Page } from "./types";
 
 /** The most the service returns in one page. */
 const largestPage = 100;
@@ -34,6 +36,24 @@ export function reprocessDocument(documentId: string) {
 
 export function getDocumentChunks(documentId: string, page = 0, size = 50) {
   return requestJson(`${apiConfig.documentsBase}/documents/${documentId}/chunks?page=${page}&size=${size}`);
+}
+
+/** The chunks found on one page of a document. */
+export function getPageChunks(documentId: string, pageNumber: number) {
+  return requestJson<Page<ChunkRecord>>(
+    `${apiConfig.documentsBase}/documents/${documentId}/chunks?page=0&size=${largestPage}&pageNumber=${pageNumber}`
+  );
+}
+
+/** The original uploaded file, as a link the page can show or download. Revoke it when done. */
+export async function openDocumentFile(documentId: string) {
+  const response = await authFetch(`${apiConfig.documentsBase}/documents/${documentId}/file`);
+  if (!response.ok) {
+    const problem = await readProblem(response, `Request failed with status ${response.status}`);
+    throw new ApiError(problem.message, response.status, problem);
+  }
+  const blob = await response.blob();
+  return { url: URL.createObjectURL(blob), type: blob.type };
 }
 
 /** Your documents, newest first. */

@@ -18,7 +18,7 @@ export function DocumentsPage() {
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
   const [chunks, setChunks] = useState<unknown>(null);
   const [error, setError] = useState("");
-  const indexedCount = useMemo(() => documents.filter((document) => ["READY", "INDEXED"].includes(document.processingStatus)).length, [documents]);
+  const indexedCount = useMemo(() => documents.filter((document) => document.processingStatus === "INDEXED").length, [documents]);
 
   const replace = (next: DocumentRecord) => {
     setSaved((current) => current.map((item) => (item.id === next.id ? { ...item, ...next } : item)));

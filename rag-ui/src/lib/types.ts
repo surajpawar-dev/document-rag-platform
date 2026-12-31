@@ -31,6 +31,15 @@ export interface SourceChunk {
   metadata?: Record<string, unknown>;
 }
 
+/** A chunk as the processing service lists it. */
+export interface ChunkRecord {
+  id: string;
+  documentId: string;
+  chunkOrder: number;
+  content: string;
+  pageNumber?: number | null;
+}
+
 export interface QueryStreamEvent {
   type: "token" | "sources" | "done" | string;
   content?: string | null;
