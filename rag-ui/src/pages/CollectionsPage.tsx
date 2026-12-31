@@ -1,36 +1,41 @@
 import { FolderPlus, Trash2 } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { PageHeader } from "../components/ui/PageHeader";
-import { createId } from "../lib/http";
-import { collectionStore, documentStore } from "../lib/storage";
-import type { CollectionRecord } from "../lib/types";
+import { notifyChanged, useServerList } from "../lib/changes";
+import { createCollection, deleteCollection, listCollections } from "../lib/collectionsApi";
+import { listDocuments } from "../lib/documentsApi";
 
 export function CollectionsPage() {
-  const [collections, setCollections] = useState<CollectionRecord[]>(() => collectionStore.all());
+  const { items: collections, error: loadError } = useServerList("collections", listCollections);
+  const documents = useServerList("documents", listDocuments).items;
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [selectedDocs, setSelectedDocs] = useState<string[]>([]);
-  const documents = documentStore.all();
+  const [error, setError] = useState("");
 
-  const saveCollections = (next: CollectionRecord[]) => {
-    setCollections(next);
-    collectionStore.save(next);
-  };
-
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (!name.trim()) return;
-    const collection: CollectionRecord = {
-      id: createId("collection"),
-      name: name.trim(),
-      description: description.trim(),
-      documentIds: selectedDocs,
-      createdAt: new Date().toISOString()
-    };
-    saveCollections([collection, ...collections]);
-    setName("");
-    setDescription("");
-    setSelectedDocs([]);
+    setError("");
+    try {
+      await createCollection({ name: name.trim(), description: description.trim(), documentIds: selectedDocs });
+      setName("");
+      setDescription("");
+      setSelectedDocs([]);
+      notifyChanged("collections");
+    } catch (createError) {
+      setError(createError instanceof Error ? createError.message : "Could not create the collection.");
+    }
+  };
+
+  const remove = async (id: string) => {
+    setError("");
+    try {
+      await deleteCollection(id);
+      notifyChanged("collections");
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Could not delete the collection.");
+    }
   };
 
   const toggleDocument = (id: string) => {
@@ -40,11 +45,12 @@ export function CollectionsPage() {
   return (
     <div className="page-stack">
       <PageHeader title="Collections" description="Create focused search groups for collection-scoped chat." />
+      {error || loadError ? <div className="error-box">{error || loadError}</div> : null}
 
-      <form className="collection-builder glass-panel" onSubmit={submit}>
+      <form className="collection-builder glass-panel" onSubmit={(event) => void submit(event)}>
         <div className="form-grid">
-          <input value={name} placeholder="Collection name" onChange={(event) => setName(event.target.value)} />
-          <input value={description} placeholder="Description" onChange={(event) => setDescription(event.target.value)} />
+          <input value={name} placeholder="Collection name" maxLength={120} onChange={(event) => setName(event.target.value)} />
+          <input value={description} placeholder="Description" maxLength={1000} onChange={(event) => setDescription(event.target.value)} />
           <button>
             <FolderPlus size={17} />
             Create
@@ -55,7 +61,7 @@ export function CollectionsPage() {
             documents.map((document) => (
               <label className="check-pill" key={document.id}>
                 <input type="checkbox" checked={selectedDocs.includes(document.id)} onChange={() => toggleDocument(document.id)} />
-                {document.fileName}
+                {document.title || document.fileName}
               </label>
             ))
           ) : (
@@ -73,7 +79,7 @@ export function CollectionsPage() {
                 <p>{collection.description || "No description"}</p>
               </div>
               <span>{collection.documentIds.length} documents</span>
-              <button onClick={() => saveCollections(collections.filter((item) => item.id !== collection.id))}>
+              <button title="Delete collection" onClick={() => void remove(collection.id)}>
                 <Trash2 size={16} />
               </button>
             </article>

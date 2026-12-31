@@ -1,6 +1,9 @@
 import { apiConfig } from "./config";
 import { requestJson } from "./http";
-import type { DocumentResponse, DocumentStatusResponse } from "./types";
+import type { DocumentRecord, DocumentResponse, DocumentStatusResponse, Page } from "./types";
+
+/** The most the service returns in one page. */
+const largestPage = 100;
 
 export function processDocument(input: {
   fileName: string;
@@ -31,4 +34,33 @@ export function reprocessDocument(documentId: string) {
 
 export function getDocumentChunks(documentId: string, page = 0, size = 50) {
   return requestJson(`${apiConfig.documentsBase}/documents/${documentId}/chunks?page=${page}&size=${size}`);
+}
+
+/** Your documents, newest first. */
+export async function listDocuments(): Promise<DocumentRecord[]> {
+  const page = await requestJson<Page<DocumentResponse>>(`${apiConfig.documentsBase}/documents?page=0&size=${largestPage}`);
+  return page.content.map(toRecord);
+}
+
+/** Removes a document, its search entries and its stored file. Only its owner can. */
+export function deleteDocument(documentId: string) {
+  return requestJson<void>(`${apiConfig.documentsBase}/documents/${documentId}`, { method: "DELETE" });
+}
+
+export function toRecord(document: DocumentResponse): DocumentRecord {
+  const title = document.metadata?.title;
+  return {
+    id: document.id,
+    fileName: document.fileName,
+    title: typeof title === "string" ? title : undefined,
+    uploadDate: document.createdAt,
+    processingStatus: document.processingStatus,
+    contentType: document.contentType,
+    checksum: document.checksum,
+    s3Bucket: document.sourceBucket,
+    s3Key: document.sourceKey,
+    language: document.language,
+    chunkCount: document.chunkCount,
+    failureReason: document.failureReason
+  };
 }

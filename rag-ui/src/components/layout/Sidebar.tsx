@@ -1,28 +1,17 @@
 import { Database, FileText, LogOut, MessageSquarePlus, MessagesSquare, Settings, Sparkles } from "lucide-react";
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
-import { chatStore, collectionStore, documentStore } from "../../lib/storage";
-import { createId } from "../../lib/http";
+import { useServerList } from "../../lib/changes";
+import { listCollections } from "../../lib/collectionsApi";
+import { listConversations } from "../../lib/conversationsApi";
+import { listDocuments } from "../../lib/documentsApi";
 
 export function Sidebar() {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
-  const sessions = chatStore.all().slice(0, 8);
-  const documents = documentStore.all().slice(0, 5);
-  const collections = collectionStore.all().slice(0, 5);
-
-  const startNewChat = () => {
-    const now = new Date().toISOString();
-    const session = {
-      id: createId("chat"),
-      title: "New conversation",
-      createdAt: now,
-      updatedAt: now,
-      messages: []
-    };
-    chatStore.save([session, ...chatStore.all()]);
-    navigate(`/chat?session=${session.id}`);
-  };
+  const sessions = useServerList("conversations", listConversations).items.slice(0, 8);
+  const documents = useServerList("documents", listDocuments).items.slice(0, 5);
+  const collections = useServerList("collections", listCollections).items.slice(0, 5);
 
   return (
     <aside className="sidebar glass-panel">
@@ -36,7 +25,7 @@ export function Sidebar() {
         </div>
       </div>
 
-      <button className="primary-action" onClick={startNewChat}>
+      <button className="primary-action" onClick={() => navigate("/chat")}>
         <MessageSquarePlus size={18} />
         New Chat
       </button>
@@ -80,7 +69,7 @@ export function Sidebar() {
 
       <div className="sidebar-section sidebar-documents">
         <span className="section-label">Documents</span>
-        {documents.length ? documents.map((document) => <span className="sidebar-row" key={document.id}>{document.fileName}</span>) : <p className="muted">Upload PDFs to start</p>}
+        {documents.length ? documents.map((document) => <span className="sidebar-row" key={document.id}>{document.title || document.fileName}</span>) : <p className="muted">Upload PDFs to start</p>}
       </div>
 
       {user && (

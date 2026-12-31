@@ -4,22 +4,23 @@ import { useAuth } from "../auth/AuthContext";
 import { DocumentUpload } from "../components/documents/DocumentUpload";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
-import { getDocument, getDocumentChunks, reprocessDocument } from "../lib/documentsApi";
-import { documentStore } from "../lib/storage";
+import { notifyChanged, useServerList } from "../lib/changes";
+import { deleteDocument, getDocument, getDocumentChunks, listDocuments, reprocessDocument } from "../lib/documentsApi";
 import { uploadDocument } from "../lib/uploadApi";
 import type { DocumentRecord } from "../lib/types";
 
 export function DocumentsPage() {
   const { user } = useAuth();
-  const [documents, setDocuments] = useState<DocumentRecord[]>(() => documentStore.all());
+  const { items: saved, setItems: setSaved, error: loadError } = useServerList("documents", listDocuments);
+  const [pending, setPending] = useState<DocumentRecord[]>([]);
+  const documents = useMemo(() => [...pending.filter((item) => !saved.some((document) => document.id === item.id)), ...saved], [pending, saved]);
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
   const [chunks, setChunks] = useState<unknown>(null);
   const [error, setError] = useState("");
   const indexedCount = useMemo(() => documents.filter((document) => ["READY", "INDEXED"].includes(document.processingStatus)).length, [documents]);
 
-  const refresh = (next: DocumentRecord[]) => {
-    setDocuments(next);
-    documentStore.save(next);
+  const replace = (next: DocumentRecord) => {
+    setSaved((current) => current.map((item) => (item.id === next.id ? { ...item, ...next } : item)));
   };
 
   const upload = async (file: File, title: string) => {
@@ -38,7 +39,8 @@ export function DocumentsPage() {
         checksum: metadata.checksum,
         s3Key: metadata.s3Key
       };
-      refresh([document, ...documents.filter((item) => item.id !== document.id)]);
+      setPending((current) => [document, ...current.filter((item) => item.id !== document.id)]);
+      notifyChanged("documents");
     } catch (uploadError) {
       setError(uploadError instanceof Error ? uploadError.message : "Upload failed.");
     }
@@ -59,7 +61,7 @@ export function DocumentsPage() {
         language: detail.language
       };
       setSelected(nextDocument);
-      refresh(documents.map((item) => (item.id === document.id ? nextDocument : item)));
+      replace(nextDocument);
       setChunks(await getDocumentChunks(document.id, 0, 10));
     } catch (viewError) {
       setError(viewError instanceof Error ? viewError.message : "Could not load document details.");
@@ -70,22 +72,31 @@ export function DocumentsPage() {
     setError("");
     try {
       const detail = await reprocessDocument(document.id);
-      refresh(documents.map((item) => (item.id === document.id ? { ...item, processingStatus: detail.processingStatus } : item)));
+      replace({ ...document, processingStatus: detail.processingStatus });
     } catch (reindexError) {
       setError(reindexError instanceof Error ? reindexError.message : "Re-index failed.");
     }
   };
 
-  const remove = (document: DocumentRecord) => {
-    const next = documents.filter((item) => item.id !== document.id);
-    refresh(next);
-    if (selected?.id === document.id) setSelected(null);
+  const remove = async (document: DocumentRecord) => {
+    const name = document.title || document.fileName;
+    if (!window.confirm(`Delete ${name}? It will be removed from storage and search, and cannot be brought back.`)) return;
+    setError("");
+    try {
+      await deleteDocument(document.id);
+      setPending((current) => current.filter((item) => item.id !== document.id));
+      if (selected?.id === document.id) setSelected(null);
+      notifyChanged("documents");
+      notifyChanged("collections");
+    } catch (deleteError) {
+      setError(deleteError instanceof Error ? deleteError.message : "Delete failed.");
+    }
   };
 
   return (
     <div className="page-stack">
       <PageHeader title="Documents" description={`${documents.length} uploaded, ${indexedCount} indexed`} />
-      {error ? <div className="error-box">{error}</div> : null}
+      {error || loadError ? <div className="error-box">{error || loadError}</div> : null}
       <DocumentUpload onUpload={upload} />
 
       <section className="table-panel glass-panel">
@@ -113,7 +124,7 @@ export function DocumentsPage() {
                   <td className="icon-actions">
                     <button title="View" onClick={() => void viewDocument(document)}><Eye size={16} /></button>
                     <button title="Re-index" onClick={() => void reindex(document)}><RefreshCw size={16} /></button>
-                    <button title="Delete locally" onClick={() => remove(document)}><Trash2 size={16} /></button>
+                    <button title="Delete" onClick={() => void remove(document)}><Trash2 size={16} /></button>
                   </td>
                 </tr>
               ))

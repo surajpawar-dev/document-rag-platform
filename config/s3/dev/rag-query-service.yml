@@ -4,6 +4,12 @@
 # environment variable as the cloud profile, so the file changes nothing until you put in
 # real values. Keep passwords and keys in a secret store and pass them as variables.
 
+spring:
+  datasource:
+    url: ${DATABASE_URL}
+    username: ${DATABASE_USERNAME}
+    password: ${DATABASE_PASSWORD}
+
 app:
   embedding-service:
     base-url: ${EMBEDDING_SERVICE_BASE_URL}

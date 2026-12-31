@@ -10,6 +10,7 @@ export interface SearchScope {
 
 export interface ChatRequestPayload extends SearchScope {
   question: string;
+  conversationId?: string;
 }
 
 export interface BackendQueryRequest {
@@ -18,6 +19,7 @@ export interface BackendQueryRequest {
   topK?: number;
   documentIds?: string[];
   includeSources?: boolean;
+  conversationId?: string;
 }
 
 export interface SourceChunk {
@@ -33,6 +35,8 @@ export interface QueryStreamEvent {
   type: "token" | "sources" | "done" | string;
   content?: string | null;
   sources?: SourceChunk[] | null;
+  conversationId?: string;
+  messageId?: string;
 }
 
 export interface ChatMessage {
@@ -45,12 +49,24 @@ export interface ChatMessage {
   error?: string;
 }
 
-export interface ChatSession {
+export interface ConversationSummary {
   id: string;
   title: string;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface ChatSession extends ConversationSummary {
   messages: ChatMessage[];
+}
+
+export interface Page<T> {
+  content: T[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  last: boolean;
 }
 
 export interface DocumentRecord {
@@ -76,6 +92,7 @@ export interface CollectionRecord {
   description?: string;
   documentIds: string[];
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface FileMetadataResponse {
@@ -125,6 +142,7 @@ export interface DocumentResponse {
   createdAt: string;
   updatedAt: string;
   version: number;
+  ownerId?: string;
 }
 
 export interface DocumentStatusResponse {

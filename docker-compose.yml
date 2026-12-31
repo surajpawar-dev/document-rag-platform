@@ -18,6 +18,7 @@ x-aws-local: &aws-local
   DOCUMENT_UPLOADED_QUEUE_URL: http://localstack:4566/000000000000/document-uploaded
   DOCUMENT_READY_QUEUE_URL: http://localstack:4566/000000000000/document-ready
   EMBEDDING_CREATED_QUEUE_URL: http://localstack:4566/000000000000/embedding-created
+  DOCUMENT_DELETED_QUEUE_URL: http://localstack:4566/000000000000/document-deleted
 
 # Login. Every service checks tokens signed by rag-auth-service. Set SECURITY_JWT_ENABLED=false in
 # .env to run without login. The issuer is the address the browser uses; the public keys are read
@@ -110,6 +111,22 @@ services:
       - "embedding-db-data:/var/lib/postgresql/data"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U embedding -d embedding"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  query-db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: query
+      POSTGRES_USER: query
+      POSTGRES_PASSWORD: query
+    ports:
+      - "5436:5432"
+    volumes:
+      - "query-db-data:/var/lib/postgresql/data"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U query -d query"]
       interval: 10s
       timeout: 5s
       retries: 10
@@ -352,6 +369,8 @@ services:
     build:
       context: ./rag-query-service
     depends_on:
+      query-db:
+        condition: service_healthy
       rag-embedding-service:
         condition: service_healthy
       ollama-pull:
@@ -360,6 +379,9 @@ services:
       <<: [*jwt, *tracing]
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 8080
+      DATABASE_URL: jdbc:postgresql://query-db:5432/query
+      DATABASE_USERNAME: query
+      DATABASE_PASSWORD: query
       EMBEDDING_SERVICE_BASE_URL: http://rag-embedding-service:8080
       QUERY_DEFAULT_TOP_K: 5
       QUERY_INCLUDE_SOURCES_BY_DEFAULT: "true"
@@ -393,6 +415,7 @@ volumes:
   opensearch-data:
   document-processing-db-data:
   embedding-db-data:
+  query-db-data:
   ollama-data:
   reranker-data:
   prometheus-data:

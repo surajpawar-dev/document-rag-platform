@@ -5,6 +5,7 @@
 #   SQS  document-uploaded  upload service    -> processing service
 #   SQS  document-ready     processing service -> embedding service
 #   SQS  embedding-created  embedding service  -> processing service (marks documents INDEXED)
+#   SQS  document-deleted   processing service -> embedding service (removes its search entries)
 #
 # Every queue has a dead-letter queue (<name>-dlq). A message that fails MAX_RECEIVE_COUNT times
 # moves there instead of being retried forever.
@@ -39,3 +40,4 @@ create_queue_with_dlq() {
 create_queue_with_dlq document-uploaded
 create_queue_with_dlq document-ready
 create_queue_with_dlq embedding-created
+create_queue_with_dlq document-deleted

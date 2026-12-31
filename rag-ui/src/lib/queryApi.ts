@@ -9,7 +9,8 @@ function toBackendQueryRequest(payload: ChatRequestPayload): BackendQueryRequest
     mode: payload.mode,
     includeSources: payload.mode !== "GENERAL",
     topK: payload.mode === "GENERAL" ? undefined : 8,
-    documentIds: payload.mode === "SPECIFIC" || payload.mode === "COLLECTION" ? payload.documentIds : []
+    documentIds: payload.mode === "SPECIFIC" || payload.mode === "COLLECTION" ? payload.documentIds : [],
+    conversationId: payload.conversationId
   };
 }
 
