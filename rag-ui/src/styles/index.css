@@ -808,3 +808,62 @@ dd {
 .google-button:hover {
   border-color: var(--accent);
 }
+
+.answer-feedback {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.answer-feedback-buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.answer-feedback .icon-button {
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+}
+
+.answer-feedback .icon-button:hover:not(:disabled),
+.answer-feedback .icon-button.active {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.answer-feedback-note {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.answer-feedback-form {
+  display: flex;
+  gap: 8px;
+}
+
+.answer-feedback-form input {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--text);
+}
+
+.answer-feedback-form .secondary-button {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-soft);
+  color: var(--text);
+}

@@ -1,6 +1,6 @@
 import { apiConfig } from "./config";
 import { requestJson } from "./http";
-import type { ChatSession, ConversationSummary, Page, SourceChunk } from "./types";
+import type { ChatSession, ConversationSummary, FeedbackRating, Page, SourceChunk } from "./types";
 
 const conversationsUrl = `${apiConfig.queryBase}/api/v1/conversations`;
 
@@ -10,6 +10,7 @@ interface SavedMessage {
   content: string;
   sources: SourceChunk[];
   createdAt: string;
+  feedback?: FeedbackRating;
 }
 
 interface ConversationDetail extends ConversationSummary {
@@ -29,7 +30,7 @@ export async function getConversation(id: string): Promise<ChatSession> {
   const detail = await requestJson<ConversationDetail>(`${conversationsUrl}/${id}`);
   return {
     ...detail,
-    messages: detail.messages.map((message) => ({ ...message, sources: message.sources ?? [] }))
+    messages: detail.messages.map((message) => ({ ...message, sources: message.sources ?? [], saved: true }))
   };
 }
 
@@ -39,4 +40,19 @@ export function renameConversation(id: string, title: string) {
 
 export function deleteConversation(id: string) {
   return requestJson<void>(`${conversationsUrl}/${id}`, { method: "DELETE" });
+}
+
+function feedbackUrl(conversationId: string, messageId: string) {
+  return `${conversationsUrl}/${conversationId}/messages/${messageId}/feedback`;
+}
+
+export function rateAnswer(conversationId: string, messageId: string, rating: FeedbackRating, comment?: string) {
+  return requestJson<unknown>(feedbackUrl(conversationId, messageId), {
+    method: "PUT",
+    body: JSON.stringify(comment ? { rating, comment } : { rating })
+  });
+}
+
+export function clearRating(conversationId: string, messageId: string) {
+  return requestJson<void>(feedbackUrl(conversationId, messageId), { method: "DELETE" });
 }

@@ -39,6 +39,8 @@ export interface QueryStreamEvent {
   messageId?: string;
 }
 
+export type FeedbackRating = "UP" | "DOWN";
+
 export interface ChatMessage {
   id: string;
   role: "user" | "assistant";
@@ -47,6 +49,9 @@ export interface ChatMessage {
   isStreaming?: boolean;
   sources?: SourceChunk[];
   error?: string;
+  /** True once the server has saved the message, so it can be rated. */
+  saved?: boolean;
+  feedback?: FeedbackRating;
 }
 
 export interface ConversationSummary {

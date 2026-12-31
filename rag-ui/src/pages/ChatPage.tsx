@@ -9,11 +9,11 @@ import { WelcomeScreen } from "../components/chat/WelcomeScreen";
 import { PageHeader } from "../components/ui/PageHeader";
 import { notifyChanged, useServerList } from "../lib/changes";
 import { listCollections } from "../lib/collectionsApi";
-import { createConversation, deleteConversation, getConversation } from "../lib/conversationsApi";
+import { clearRating, createConversation, deleteConversation, getConversation, rateAnswer } from "../lib/conversationsApi";
 import { listDocuments } from "../lib/documentsApi";
 import { createId } from "../lib/http";
 import { streamQuery } from "../lib/queryApi";
-import type { ChatMessage as ChatMessageType, SearchScope } from "../lib/types";
+import type { ChatMessage as ChatMessageType, FeedbackRating, SearchScope } from "../lib/types";
 
 export function ChatPage() {
   const [params, setParams] = useSearchParams();
@@ -59,6 +59,13 @@ export function ChatPage() {
     setMessages((current) => current.map((message) => (message.id === answerId ? change(message) : message)));
   };
 
+  const rate = (messageId: string) => async (rating: FeedbackRating | null, comment?: string) => {
+    if (!sessionId) return;
+    if (rating) await rateAnswer(sessionId, messageId, rating, comment);
+    else await clearRating(sessionId, messageId);
+    updateAnswer(messageId, (message) => ({ ...message, feedback: rating ?? undefined }));
+  };
+
   const ensureConversation = async () => {
     if (sessionId) return sessionId;
     const created = await createConversation();
@@ -98,7 +105,7 @@ export function ChatPage() {
         (event) => {
           if (event.type === "token") updateAnswer(answerId, (message) => ({ ...message, content: message.content + (event.content ?? "") }));
           if (event.type === "sources") updateAnswer(answerId, (message) => ({ ...message, sources: event.sources ?? [] }));
-          if (event.type === "done") updateAnswer(answerId, (message) => ({ ...message, id: event.messageId ?? message.id, isStreaming: false }));
+          if (event.type === "done") updateAnswer(answerId, (message) => ({ ...message, id: event.messageId ?? message.id, saved: Boolean(event.messageId), isStreaming: false }));
         },
         abortController.signal
       );
@@ -143,7 +150,9 @@ export function ChatPage() {
       <ScopeSelector scope={scope} documents={documents} collections={collections} onChange={setScope} />
 
       <section className="chat-thread">
-        {messages.length ? messages.map((message) => <ChatMessage key={message.id} message={message} />) : <WelcomeScreen onPrompt={sendQuestion} />}
+        {messages.length ? messages.map((message) => (
+            <ChatMessage key={message.id} message={message} onRate={sessionId && message.saved ? rate(message.id) : undefined} />
+          )) : <WelcomeScreen onPrompt={sendQuestion} />}
       </section>
 
       {messages.some((message) => message.role === "assistant" && message.content && !message.isStreaming) ? <FollowUpSuggestions onSelect={sendQuestion} /> : null}
