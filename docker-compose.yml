@@ -1,4 +1,35 @@
+# Runs the whole RAG platform locally:
+#   UI (http://localhost:3000) -> upload -> SQS -> processing -> SQS -> embedding -> OpenSearch
+#   question -> query -> embedding search -> Ollama answer
+#
+# Start:  docker compose up -d --build
+# See README.md for the first-run model download and how to test a document end to end.
 name: document-rag-platform
+
+x-aws-local: &aws-local
+  AWS_ACCESS_KEY_ID: test
+  AWS_SECRET_ACCESS_KEY: test
+  AWS_REGION: us-east-1
+  AWS_S3_BUCKET: documents
+  AWS_S3_ENDPOINT: http://localstack:4566
+  AWS_S3_PATH_STYLE_ACCESS_ENABLED: "true"
+  AWS_SQS_ENDPOINT: http://localstack:4566
+  DOCUMENT_UPLOADED_QUEUE_URL: http://localstack:4566/000000000000/document-uploaded
+  DOCUMENT_READY_QUEUE_URL: http://localstack:4566/000000000000/document-ready
+  EMBEDDING_CREATED_QUEUE_URL: http://localstack:4566/000000000000/embedding-created
+
+# Spring Boot readiness probe without needing curl in the image.
+x-spring-healthcheck: &spring-healthcheck
+  test:
+    - CMD-SHELL
+    - >-
+      bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 &&
+      printf "GET /actuator/health/readiness HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 &&
+      grep -q "\"status\":\"UP\"" <&3'
+  interval: 10s
+  timeout: 5s
+  retries: 30
+  start_period: 30s
 
 services:
   localstack:
@@ -10,31 +41,30 @@ services:
     ports:
       - "4566:4566"
     volumes:
-      - "./rag-embedding-service/localstack/init/ready.d:/etc/localstack/init/ready.d"
+      - "./localstack/init/ready.d:/etc/localstack/init/ready.d"
       - "localstack-data:/var/lib/localstack"
     healthcheck:
-      test: ["CMD-SHELL", "awslocal s3 ls s3://documents >/dev/null 2>&1 && awslocal sqs get-queue-url --queue-name document-ready >/dev/null 2>&1 && awslocal sqs get-queue-url --queue-name embedding-created >/dev/null 2>&1"]
+      test: ["CMD-SHELL", "awslocal sqs get-queue-url --queue-name embedding-created >/dev/null 2>&1 && awslocal sqs get-queue-url --queue-name document-uploaded >/dev/null 2>&1"]
       interval: 10s
       timeout: 5s
-      retries: 20
+      retries: 30
 
   opensearch:
     image: opensearchproject/opensearch:2
     environment:
       discovery.type: single-node
       plugins.security.disabled: "true"
-      OPENSEARCH_INITIAL_ADMIN_PASSWORD: StrongP@ssw0rd2026!
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
       OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g"
     ports:
       - "9200:9200"
-      - "9600:9600"
     volumes:
       - "opensearch-data:/usr/share/opensearch/data"
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://localhost:9200 >/dev/null || exit 1"]
+      test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null || exit 1"]
       interval: 15s
-      timeout: 5s
-      retries: 20
+      timeout: 10s
+      retries: 30
 
   document-processing-db:
     image: postgres:16
@@ -80,16 +110,41 @@ services:
       timeout: 5s
       retries: 20
 
+  # Downloads the models once; later starts find them in the ollama-data volume.
   ollama-pull:
     image: ollama/ollama:latest
     depends_on:
       ollama:
-        condition: service_started
+        condition: service_healthy
     environment:
       OLLAMA_HOST: http://ollama:11434
     entrypoint: ["/bin/sh", "-c"]
     command:
-      - "until ollama list >/dev/null 2>&1; do sleep 2; done; ollama pull nomic-embed-text; ollama pull llama3.1"
+      - "ollama pull ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text} && ollama pull ${LLM_MODEL:-llama3.1}"
+
+  rag-upload-service:
+    build:
+      context: ./rag-upload-service
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    environment:
+      <<: *aws-local
+      SPRING_PROFILES_ACTIVE: local
+      SERVER_PORT: 8080
+      # Presigned URLs are opened by the browser, which reaches LocalStack on localhost.
+      AWS_S3_PUBLIC_ENDPOINT: http://localhost:4566
+      AWS_S3_ENABLED: "true"
+      OPENSEARCH_ENABLED: "true"
+      OPENSEARCH_URIS: http://opensearch:9200
+      DOCUMENT_PROCESSING_PUBLISHER: sqs
+      DOCUMENT_PROCESSING_LANGUAGE: en
+      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+    ports:
+      - "8080:8080"
+    healthcheck: *spring-healthcheck
 
   rag-document-processing-service:
     build:
@@ -100,22 +155,17 @@ services:
       localstack:
         condition: service_healthy
     environment:
+      <<: *aws-local
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 8080
       DATABASE_URL: jdbc:postgresql://document-processing-db:5432/document_processing?options=-c%20TimeZone=UTC
       DATABASE_USERNAME: document_processing
       DATABASE_PASSWORD: document_processing
-      AWS_ACCESS_KEY_ID: test
-      AWS_SECRET_ACCESS_KEY: test
-      AWS_REGION: us-east-1
-      AWS_S3_BUCKET: documents
-      AWS_S3_ENDPOINT: http://localstack:4566
-      AWS_S3_PATH_STYLE_ACCESS_ENABLED: "true"
       DOCUMENT_EVENT_PUBLISHER: sqs
-      AWS_SQS_ENDPOINT: http://localstack:4566
-      DOCUMENT_READY_QUEUE_URL: http://localstack:4566/000000000000/document-ready
+      SQS_LISTENER_ENABLED: "true"
     ports:
       - "8081:8080"
+    healthcheck: *spring-healthcheck
 
   rag-embedding-service:
     build:
@@ -125,15 +175,14 @@ services:
         condition: service_healthy
       opensearch:
         condition: service_healthy
-      ollama:
-        condition: service_started
       ollama-pull:
         condition: service_completed_successfully
       localstack:
         condition: service_healthy
       rag-document-processing-service:
-        condition: service_started
+        condition: service_healthy
     environment:
+      <<: *aws-local
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 8080
       POSTGRES_HOST: embedding-db
@@ -143,66 +192,27 @@ services:
       POSTGRES_PASSWORD: embedding
       DOCUMENT_SERVICE_BASE_URL: http://rag-document-processing-service:8080
       OLLAMA_BASE_URL: http://ollama:11434
-      OLLAMA_EMBEDDING_MODEL: nomic-embed-text
+      OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
       EMBEDDING_PROVIDER: ollama
       EMBEDDING_DIMENSION: 768
-      EMBEDDING_BATCH_SIZE: 128
+      EMBEDDING_BATCH_SIZE: 32
       VECTOR_STORE_MODE: opensearch
       OPENSEARCH_ENDPOINT: http://opensearch:9200
-      OPENSEARCH_USERNAME: admin
-      OPENSEARCH_PASSWORD: StrongP@ssw0rd2026!
       JOB_STORE_MODE: jpa
       CHUNK_CLIENT_MODE: document-service
       EVENT_PUBLISHER_MODE: sqs
       SQS_LISTENER_ENABLED: "true"
-      AWS_ACCESS_KEY_ID: test
-      AWS_SECRET_ACCESS_KEY: test
-      AWS_REGION: us-east-1
-      AWS_SQS_ENDPOINT: http://localstack:4566
-      DOCUMENT_READY_QUEUE_URL: http://localstack:4566/000000000000/document-ready
-      EMBEDDING_CREATED_QUEUE_URL: http://localstack:4566/000000000000/embedding-created
       SECURITY_JWT_ENABLED: "false"
     ports:
       - "8082:8080"
-
-  rag-upload-service:
-    build:
-      context: ./rag-upload-service
-    depends_on:
-      opensearch:
-        condition: service_healthy
-      localstack:
-        condition: service_healthy
-      rag-document-processing-service:
-        condition: service_started
-    environment:
-      SPRING_PROFILES_ACTIVE: local
-      SERVER_PORT: 8080
-      AWS_ACCESS_KEY_ID: test
-      AWS_SECRET_ACCESS_KEY: test
-      AWS_REGION: us-east-1
-      AWS_S3_ENABLED: "true"
-      AWS_S3_BUCKET: documents
-      AWS_S3_ENDPOINT: http://localstack:4566
-      AWS_S3_PATH_STYLE_ACCESS_ENABLED: "true"
-      OPENSEARCH_ENABLED: "true"
-      OPENSEARCH_URIS: http://opensearch:9200
-      OPENSEARCH_USERNAME: ""
-      OPENSEARCH_PASSWORD: ""
-      DOCUMENT_PROCESSING_ENABLED: "true"
-      DOCUMENT_PROCESSING_BASE_URL: http://rag-document-processing-service:8080
-      DOCUMENT_PROCESSING_LANGUAGE: en
-    ports:
-      - "8080:8080"
+    healthcheck: *spring-healthcheck
 
   rag-query-service:
     build:
       context: ./rag-query-service
     depends_on:
       rag-embedding-service:
-        condition: service_started
-      ollama:
-        condition: service_started
+        condition: service_healthy
       ollama-pull:
         condition: service_completed_successfully
     environment:
@@ -213,10 +223,22 @@ services:
       QUERY_INCLUDE_SOURCES_BY_DEFAULT: "true"
       LLM_PROVIDER: ollama
       LLM_BASE_URL: http://ollama:11434
-      LLM_MODEL: llama3.1
+      LLM_MODEL: ${LLM_MODEL:-llama3.1}
       SECURITY_JWT_ENABLED: "false"
     ports:
       - "8083:8080"
+    healthcheck: *spring-healthcheck
+
+  rag-ui:
+    build:
+      context: ./rag-ui
+    depends_on:
+      rag-upload-service:
+        condition: service_healthy
+      rag-query-service:
+        condition: service_healthy
+    ports:
+      - "3000:80"
 
 volumes:
   localstack-data:

@@ -2,7 +2,7 @@ import { apiConfig } from "./config";
 import { requestJson } from "./http";
 import type { FileMetadataResponse, InitiateUploadResponse } from "./types";
 
-export async function initiateUpload(file: File, title: string, uploadedBy: string) {
+export async function initiateUpload(file: File, title: string, uploadedBy: string, checksum?: string) {
   return requestJson<InitiateUploadResponse>(`${apiConfig.uploadBase}/api/uploads/initiate`, {
     method: "POST",
     body: JSON.stringify({
@@ -12,6 +12,7 @@ export async function initiateUpload(file: File, title: string, uploadedBy: stri
       contentType: file.type || "application/pdf",
       size: file.size,
       uploadedBy,
+      checksum,
       idempotencyKey: `${file.name}-${file.size}-${Date.now()}`
     })
   });
@@ -41,4 +42,51 @@ export function completeUpload(fileId: string) {
 
 export function getUploadMetadata(fileId: string) {
   return requestJson<FileMetadataResponse>(`${apiConfig.uploadBase}/api/uploads/${fileId}`);
+}
+
+async function sha256Hex(file: File): Promise<string | undefined> {
+  // crypto.subtle only exists in secure contexts (https or localhost).
+  if (!globalThis.crypto?.subtle) {
+    return undefined;
+  }
+  const digest = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(digest))
+    .map((value) => value.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function uploadToPresignedUrl(uploadUrl: string, file: File) {
+  const response = await fetch(uploadUrl, {
+    method: "PUT",
+    headers: { "Content-Type": file.type || "application/pdf" },
+    body: file
+  });
+  if (!response.ok) {
+    throw new Error(`Upload to storage failed with status ${response.status}`);
+  }
+}
+
+/**
+ * Uploads a PDF with the strategy the upload service picks for its size:
+ * small files go through the service, larger ones straight to S3 with a presigned URL.
+ */
+export async function uploadDocument(file: File, title: string, uploadedBy: string) {
+  const checksum = await sha256Hex(file);
+  const initiated = await initiateUpload(file, title, uploadedBy, checksum);
+
+  switch (initiated.strategy) {
+    case "BACKEND":
+      return uploadContent(initiated.fileId, file);
+    case "DIRECT_S3":
+      if (!initiated.uploadUrl) {
+        throw new Error("The upload service did not return an upload URL.");
+      }
+      if (!checksum) {
+        throw new Error("Large uploads need the page to be opened on https or localhost.");
+      }
+      await uploadToPresignedUrl(initiated.uploadUrl, file);
+      return completeUpload(initiated.fileId);
+    default:
+      throw new Error("Files this large need a multipart upload, which the UI does not support yet.");
+  }
 }
