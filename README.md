@@ -153,6 +153,29 @@ Locally the first admin is `admin@rag.local` / `admin12345` (change it in `.env`
 can create an account on the sign-in page. Set `SECURITY_JWT_ENABLED=false` in `.env` to run
 the whole platform without login.
 
+### Sign in with Google (optional)
+
+The sign-in page also shows **Sign in with Google** once a Google OAuth client is configured.
+The auth service checks Google's answer, links the Google account to the account with the same
+verified email (or creates one), and gives out its own tokens, so the other services see no
+difference.
+
+1. In [Google Cloud Console](https://console.cloud.google.com/), set up the OAuth consent screen
+   and create an **OAuth client ID** of type **Web application**. Step by step:
+   [rag-auth-service/README.md](rag-auth-service/README.md#create-the-google-oauth-client).
+2. Add `http://localhost:3000/auth-api/oauth2/google/callback` under **Authorized redirect
+   URIs**.
+3. Put the client ID and secret in `.env`:
+
+   ```bash
+   GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
+   GOOGLE_CLIENT_SECRET=GOCSPX-...
+   ```
+
+4. `docker compose up -d rag-auth-service` and reload the sign-in page.
+
+Leave both empty and the button stays hidden.
+
 ## How a document flows
 
 ```text
@@ -230,6 +253,8 @@ Copy `.env.example` to `.env` next to `docker-compose.yml`; Docker Compose reads
 | `AUTH_ADMIN_EMAIL` / `AUTH_ADMIN_PASSWORD` | `admin@rag.local` / `admin12345` | First admin account, created on the first start only |
 | `AUTH_REGISTRATION_ENABLED` | `true` | Lets people create accounts on the sign-in page |
 | `AUTH_EMBEDDING_CLIENT_SECRET` / `AUTH_UPLOAD_CLIENT_SECRET` | `local-embedding-secret` / `local-upload-secret` | Secrets the embedding and upload services use to get their own tokens |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | empty (off) | Google OAuth client. Both set shows "Sign in with Google" |
+| `GOOGLE_REDIRECT_URI` / `AUTH_UI_BASE_URL` | `http://localhost:3000/auth-api/oauth2/google/callback` / `http://localhost:3000` | Where Google sends the browser back, and the UI's address. Change both when the UI runs on another address |
 
 Every other setting is in the service READMEs.
 
@@ -297,6 +322,8 @@ seconds). After 5 failed tries it moves to `<queue>-dlq`.
 | `401` from a service | The token is missing or expired (15 minutes). Sign in again, or get a new token with curl |
 | The sign-in page says the password is wrong for the admin | The admin is created only on the first start. If you changed `AUTH_ADMIN_PASSWORD` later, use the old one, or delete the auth data with `docker compose down -v` |
 | A document stays `READY` and the embedding log shows `401` | The embedding service has no token for the processing service. `AUTH_EMBEDDING_CLIENT_SECRET` must be the same for both, which compose does by default |
+| Google shows `redirect_uri_mismatch` | `GOOGLE_REDIRECT_URI` is not listed exactly under the OAuth client's authorized redirect URIs. Copy it from the error page into Cloud Console |
+| No Google button on the sign-in page | `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is empty, or `rag-auth-service` was not restarted after changing `.env` |
 
 Messages that failed five times wait in a dead-letter queue:
 
