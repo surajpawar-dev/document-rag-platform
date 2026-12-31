@@ -32,6 +32,9 @@ app:
       embedding-created-queue-url: ${EMBEDDING_CREATED_QUEUE_URL}
   events:
     publisher: ${DOCUMENT_EVENT_PUBLISHER:sqs}
+  ocr:
+    enabled: ${OCR_ENABLED:true}
+    language: ${OCR_LANGUAGE:eng}
 
 security:
   jwt:

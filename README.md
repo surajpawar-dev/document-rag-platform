@@ -1,8 +1,9 @@
 # Document RAG Platform
 
-Upload PDFs and ask questions about them. The platform stores each PDF in S3, splits it into
-chunks, embeds the chunks into OpenSearch, and answers questions with a local Ollama model,
-streaming the answer with the passages it came from.
+Upload documents and ask questions about them. The platform accepts PDF (including scanned PDFs,
+read with Tesseract OCR), Word (.docx), plain text, Markdown and HTML. It stores each file in S3,
+splits it into chunks, embeds the chunks into OpenSearch, and answers questions with a local
+Ollama model, streaming the answer with the passages it came from and the page each one is on.
 
 This is the parent repository. Each service is a Git submodule with its own repository, history
 and pull requests, and each one can run and be tested on its own.
@@ -13,7 +14,7 @@ and pull requests, and each one can run and be tested on its own.
 | --- | --- | --- | --- |
 | `rag-ui` | 3000 | React app: upload, document list, chat | `npm run dev` (see [The UI](#the-ui)) |
 | `rag-upload-service` | 8080 | Upload API, S3 storage, upload metadata, sends `document-uploaded` | LocalStack + OpenSearch |
-| `rag-document-processing-service` | 8081 | Reads the PDF, cleans and chunks the text, sends `document-ready` | LocalStack + PostgreSQL |
+| `rag-document-processing-service` | 8081 | Reads the document (OCR for scanned PDF pages), cleans and chunks the text, sends `document-ready` | LocalStack + PostgreSQL |
 | `rag-embedding-service` | 8082 | Embeds chunks with Ollama, stores vectors in OpenSearch, search API | LocalStack + PostgreSQL + OpenSearch (mock embeddings by default) |
 | `rag-query-service` | 8083 | Retrieves chunks, prompts the model, streams the answer | Two stand-in servers that return a fixed answer |
 | `rag-auth-service` | 8084 | Sign-in, accounts and signed tokens that every other service checks | PostgreSQL |
@@ -181,10 +182,10 @@ Leave both empty and the button stays hidden.
 ## How a document flows
 
 ```text
-rag-ui ──► rag-upload-service ──► S3 (PDF)
+rag-ui ──► rag-upload-service ──► S3 (file)
                  │
                  └─ SQS document-uploaded ──► rag-document-processing-service
-                                                   │  (PDF text + chunks in Postgres)
+                                                   │  (text + chunks in Postgres)
                                                    └─ SQS document-ready ──► rag-embedding-service
                                                                                 │  (Ollama embeddings → OpenSearch kNN index)
 rag-document-processing-service ◄── SQS embedding-created ─────────────────────┘  (status READY → INDEXED)
@@ -280,8 +281,8 @@ Every other setting is in the service READMEs.
 
 | Queue | From | To | Meaning |
 | --- | --- | --- | --- |
-| `document-uploaded` | upload | processing | A PDF is in S3 |
-| `document-ready` | processing | embedding | The PDF is chunked |
+| `document-uploaded` | upload | processing | A file is in S3 |
+| `document-ready` | processing | embedding | The document is chunked |
 | `embedding-created` | embedding | processing | The chunks are embedded, so the document becomes `INDEXED` (or `FAILED` when embedding gave up) |
 
 A message that fails stays on its queue and is tried again. The embedding service retries a failed
@@ -300,7 +301,7 @@ embedding gives up, it sends a `FAILED` event on `embedding-created` and the doc
      -d '{"email":"admin@rag.local","password":"admin12345"}' | jq -r .accessToken)
    ```
 
-2. Upload a PDF in the UI, or with curl:
+2. Upload a document in the UI, or with curl:
 
    ```bash
    FILE=test.pdf
