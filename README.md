@@ -277,6 +277,16 @@ green for supported, red for contradicted, a dashed line for not found. Each res
 passage. The counts at the top filter the list, and **Copy report** puts a plain-text summary on
 the clipboard to paste into an email or a review.
 
+### Conflicts
+
+The **Conflicts** page compares your documents with each other and lists the places where two of
+them say different things, such as an old policy allowing three remote days and a new one allowing
+five. Each conflict shows both sentences side by side, older on the left and newer on the right,
+with the differing numbers highlighted, the upload dates, and links that open each passage. It
+checks all your documents when it opens; pick documents or a collection to narrow it. **Copy
+list** puts the conflicts on the clipboard as plain text. Versions of the same document are not
+compared, since a new version is meant to change things.
+
 ### The Groundly mark
 
 The mark is a source dot held in citation brackets, because every answer points back to where it
