@@ -9,9 +9,9 @@ import { StatusBadge } from "../components/ui/StatusBadge";
 import { notifyChanged, useServerList } from "../lib/changes";
 import { watchDocumentProgress, type DocumentProgress } from "../lib/documentEvents";
 import { addVersion, deleteDocument, getDocument, getDocumentChunks, listDocuments, reprocessDocument } from "../lib/documentsApi";
-import { uploadDocument } from "../lib/uploadApi";
+import { importFromLink, uploadDocument } from "../lib/uploadApi";
 import { formatBytes } from "../lib/format";
-import type { ChunkRecord, DocumentRecord } from "../lib/types";
+import type { ChunkRecord, DocumentRecord, FileMetadataResponse } from "../lib/types";
 
 export function DocumentsPage() {
   const { user } = useAuth();
@@ -63,9 +63,8 @@ export function DocumentsPage() {
     return () => controller.abort();
   }, [setSaved]);
 
-  /** Uploads one file; the upload panel shows its progress and any failure. */
-  const upload = async (file: File, title: string, onProgress: (share: number) => void) => {
-    const metadata = await uploadDocument(file, title, user?.email ?? "ui-user", onProgress);
+  /** Shows a just-added file in the list at once, before the next list load brings it back. */
+  const showAdded = (metadata: FileMetadataResponse) => {
     const document: DocumentRecord = {
       id: metadata.fileId,
       fileId: metadata.fileId,
@@ -80,6 +79,16 @@ export function DocumentsPage() {
     };
     setPending((current) => [document, ...current.filter((item) => item.id !== document.id)]);
     notifyChanged("documents");
+  };
+
+  /** Uploads one file; the upload panel shows its progress and any failure. */
+  const upload = async (file: File, title: string, onProgress: (share: number) => void) => {
+    showAdded(await uploadDocument(file, title, user?.email ?? "ui-user", onProgress));
+  };
+
+  /** Imports a web page or a shared Google Drive file; the link row shows any failure. */
+  const importLink = async (url: string, title: string) => {
+    showAdded(await importFromLink(url, title, user?.email ?? "ui-user"));
   };
 
   const chooseNewVersion = (document: DocumentRecord) => {
@@ -185,7 +194,7 @@ export function DocumentsPage() {
           if (file) void uploadNewVersion(file);
         }}
       />
-      <DocumentUpload onUpload={upload} />
+      <DocumentUpload onUpload={upload} onImportLink={importLink} />
 
       <section className="table-panel">
         <table>

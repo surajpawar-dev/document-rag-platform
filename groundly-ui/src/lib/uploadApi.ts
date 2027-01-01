@@ -100,3 +100,11 @@ export async function uploadDocument(file: File, title: string, uploadedBy: stri
       throw new Error("Files this large need a multipart upload, which the UI does not support yet.");
   }
 }
+
+/** Has the upload service fetch a web page or a shared Google Drive file and index it like an upload. */
+export function importFromLink(url: string, title: string | undefined, uploadedBy: string) {
+  return requestJson<FileMetadataResponse>(`${apiConfig.uploadBase}/api/uploads/import`, {
+    method: "POST",
+    body: JSON.stringify({ url, title: title || undefined, uploadedBy })
+  });
+}

@@ -1,7 +1,8 @@
-import { CheckCircle2, FolderUp, RotateCcw, UploadCloud, X, XCircle } from "lucide-react";
+import { CheckCircle2, FolderUp, Link2, RotateCcw, UploadCloud, X, XCircle } from "lucide-react";
 import { type DragEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { ACCEPTED_FILE_TYPES, isAcceptedFile } from "../../lib/fileTypes";
 import { droppedFiles, type PickedFile, pickedFiles } from "../../lib/folderFiles";
+import { LinkImport } from "./LinkImport";
 
 type ItemStatus = "waiting" | "uploading" | "done" | "failed";
 
@@ -17,6 +18,8 @@ interface UploadItem {
 interface DocumentUploadProps {
   /** Uploads one file and reports the share sent so far; rejects when the upload fails. */
   onUpload: (file: File, title: string, onProgress: (share: number) => void) => Promise<void>;
+  /** Imports a web page or a shared Google Drive file by its link. Left out, the link option is hidden. */
+  onImportLink?: (url: string, title: string) => Promise<void>;
 }
 
 /** How many files upload at the same time. */
@@ -31,12 +34,13 @@ function titleOf(file: File) {
   return dot > 0 ? file.name.slice(0, dot) : file.name;
 }
 
-export function DocumentUpload({ onUpload }: DocumentUploadProps) {
+export function DocumentUpload({ onUpload, onImportLink }: DocumentUploadProps) {
   const [items, setItems] = useState<UploadItem[]>([]);
   const [title, setTitle] = useState("");
   const [notice, setNotice] = useState("");
   const [dragging, setDragging] = useState(false);
   const [running, setRunning] = useState(false);
+  const [linkOpen, setLinkOpen] = useState(false);
   const folderInput = useRef<HTMLInputElement>(null);
   const itemsRef = useRef(items);
   itemsRef.current = items;
@@ -143,7 +147,20 @@ export function DocumentUpload({ onUpload }: DocumentUploadProps) {
             }}
           />
         </label>
+        {onImportLink ? (
+          <button
+            type="button"
+            className={`folder-pick${linkOpen ? " active" : ""}`}
+            aria-expanded={linkOpen}
+            onClick={() => setLinkOpen((open) => !open)}
+          >
+            <Link2 size={18} />
+            <span>From a link</span>
+          </button>
+        ) : null}
       </div>
+
+      {onImportLink && linkOpen ? <LinkImport onImport={onImportLink} onClose={() => setLinkOpen(false)} /> : null}
 
       {items.length === 1 ? (
         <input value={title} placeholder="Document title" onChange={(event) => setTitle(event.target.value)} />

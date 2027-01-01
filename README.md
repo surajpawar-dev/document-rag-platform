@@ -186,6 +186,26 @@ difference.
 
 Leave both empty and the button stays hidden.
 
+### Import from a web link or Google Drive
+
+On the Documents page, **From a link** takes the address of a web page or a Google Drive file and
+adds it like an upload. The upload service fetches it, works out the file type and title, and sends
+it through the same pipeline.
+
+- Google Drive files must be shared as "Anyone with the link". Google Docs arrive as Word files,
+  Slides as PDF. Sheets are not supported yet.
+- Only `http` and `https` links are fetched. Links that point at private, loopback or link-local
+  addresses are refused, and every redirect is checked the same way.
+- Files are capped at `UPLOAD_IMPORT_MAX_BYTES` (10 MB by default) and the small-file upload limit.
+- `UPLOAD_IMPORT_ENABLED=false` turns the feature off. `UPLOAD_IMPORT_ALLOW_PRIVATE_HOSTS=true` is
+  for local testing only.
+
+```bash
+curl -X POST localhost:8080/api/uploads/import \
+  -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+  -d '{"url": "https://example.com/handbook.html", "title": "Handbook"}'
+```
+
 ### Personal API keys
 
 Scripts and other apps can call the platform as a person with a personal API key. Make one under
