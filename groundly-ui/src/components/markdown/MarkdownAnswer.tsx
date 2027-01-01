@@ -1,8 +1,11 @@
 import type { Element, ElementContent } from "hast";
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { splitBlocks } from "../../lib/markdownBlocks";
 import { CodeBlock } from "./CodeBlock";
+
+const PLUGINS = [remarkGfm];
 
 /** The plain text inside a piece of the parsed answer. */
 function textOf(nodes: ElementContent[]): string {
@@ -49,11 +52,22 @@ export function MarkdownAnswer({ content, components, streaming }: MarkdownAnswe
     [components]
   );
 
+  const blocks = useMemo(() => splitBlocks(content), [content]);
+
   return (
     <div className={`prose${streaming ? " is-streaming" : ""}`} dir="auto">
-      <ReactMarkdown remarkPlugins={[remarkGfm]} components={renderers}>
-        {content}
-      </ReactMarkdown>
+      {blocks.map((block, index) => (
+        <MarkdownBlock key={index} source={block} renderers={renderers} />
+      ))}
     </div>
   );
 }
+
+/** One finished block of the answer. It is parsed again only when its own text changes. */
+const MarkdownBlock = memo(function MarkdownBlock({ source, renderers }: { source: string; renderers: Components }) {
+  return (
+    <ReactMarkdown remarkPlugins={PLUGINS} components={renderers}>
+      {source}
+    </ReactMarkdown>
+  );
+});

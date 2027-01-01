@@ -51,8 +51,14 @@
 
   /* Motion */
   --ease: cubic-bezier(0.2, 0, 0, 1);
+  /* Things arriving slow down into place; things leaving speed up out of the way. */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* A sheet follows the curve a finger-thrown panel would. */
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --fast: 120ms;
   --normal: 200ms;
+  --slow: 280ms;
 
   /* Colours: dark */
   color-scheme: dark;
@@ -1827,7 +1833,12 @@ input[type="radio"] {
   background: var(--surface-2);
   color: var(--text-muted);
   font-size: var(--text-sm);
-  transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease), background var(--fast) var(--ease);
+  transition: border-color var(--fast) var(--ease), color var(--fast) var(--ease), background var(--fast) var(--ease), transform var(--fast) var(--ease);
+}
+
+.citation-chip:active,
+.cite-marker:active {
+  transform: scale(0.96);
 }
 
 .citation-chip:hover {
@@ -1885,7 +1896,7 @@ input[type="radio"] {
   font-weight: var(--weight-semibold);
   line-height: 1;
   vertical-align: 0.2em;
-  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), transform var(--fast) var(--ease);
 }
 
 .cite-marker:hover,
@@ -1905,22 +1916,81 @@ input[type="radio"] {
   display: grid;
   place-items: center;
   padding: var(--space-6);
-  background: rgba(0, 0, 0, 0.55);
-  backdrop-filter: blur(2px);
-  animation: fade-in var(--normal) var(--ease);
+  /* A flat dim, not a blur: blurring the whole chat behind costs frames on phones. */
+  background: rgba(0, 0, 0, 0.5);
+  animation: viewer-dim-in var(--normal) var(--ease-out) backwards;
+}
+
+.viewer-backdrop.is-closing {
+  pointer-events: none;
+  animation: viewer-dim-out 180ms var(--ease-in) forwards;
 }
 
 .source-viewer {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-4);
   width: min(860px, 100%);
   max-height: min(84vh, 900px);
   padding: var(--space-5);
+  border: 1px solid var(--border);
   border-radius: var(--radius-xl);
   background: var(--surface-raised);
   box-shadow: var(--shadow-lg);
-  animation: pop-in var(--normal) var(--ease);
+  outline: none;
+  /* When the rest of the page fills in, the panel grows smoothly where the browser can animate it. */
+  interpolate-size: allow-keywords;
+  transition: height var(--slow) var(--ease-out);
+  animation: viewer-in 240ms var(--ease-out) backwards;
+}
+
+.source-viewer.is-closing {
+  animation: viewer-out 160ms var(--ease-in) forwards;
+}
+
+.sheet-handle {
+  display: none;
+}
+
+@keyframes viewer-dim-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes viewer-dim-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes viewer-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+
+@keyframes viewer-out {
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+@keyframes sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+@keyframes sheet-out {
+  from {
+    transform: translateY(var(--pull, 0px));
+  }
+  to {
+    transform: translateY(100%);
+  }
 }
 
 .viewer-header,
@@ -1957,9 +2027,32 @@ input[type="radio"] {
   align-content: start;
   gap: var(--space-3);
   overflow: auto;
+  overscroll-behavior: contain;
   padding: var(--space-1) var(--space-2) var(--space-1) 0;
   font-size: var(--text-base);
   line-height: var(--leading-relaxed);
+}
+
+/* The rest of the page fades in around the passage that was already showing. */
+.viewer-text.has-page .page-context {
+  animation: fade-in 220ms var(--ease-out) both;
+}
+
+/* A quiet shimmer line while the rest of the page is on its way. */
+.viewer-loading {
+  display: block;
+  width: 60%;
+  height: 10px;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--surface-3) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: viewer-shimmer 1.2s linear infinite;
+}
+
+@keyframes viewer-shimmer {
+  to {
+    background-position: -200% 0;
+  }
 }
 
 .viewer-text mark {
@@ -3253,6 +3346,8 @@ table {
   flex: 1;
   padding: var(--space-12) 0;
   color: var(--text-subtle);
+  /* Shown only if loading takes a noticeable moment, so a quick switch does not flash a spinner. */
+  animation: fade-in var(--normal) var(--ease-out) 350ms backwards;
 }
 
 .page-loading::before {
@@ -3503,13 +3598,48 @@ table {
     max-width: 150px;
   }
 
-  .source-viewer {
-    max-height: 92vh;
-    padding: var(--space-4);
+  /* On a phone the source opens as a sheet from the bottom edge. */
+  .viewer-backdrop {
+    place-items: end stretch;
+    padding: 0;
   }
 
-  .viewer-backdrop {
-    padding: var(--space-2);
+  .source-viewer {
+    width: 100%;
+    max-height: 88dvh;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4) calc(var(--space-4) + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 20px 20px 0 0;
+    transform: translateY(var(--pull, 0px));
+    transition: height var(--slow) var(--ease-out), transform var(--slow) var(--ease-sheet);
+    animation: sheet-in 320ms var(--ease-sheet) backwards;
+  }
+
+  .source-viewer.is-pulled {
+    transition: none;
+  }
+
+  .source-viewer.is-closing {
+    animation: sheet-out 220ms var(--ease-in) forwards;
+  }
+
+  .viewer-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: var(--space-2);
+    touch-action: none;
+  }
+
+  .sheet-handle {
+    display: block;
+    grid-column: 1 / -1;
+    justify-self: center;
+    width: 36px;
+    height: 4px;
+    margin-top: 2px;
+    border-radius: var(--radius-full);
+    background: var(--border-strong);
   }
 
   .form-grid,
@@ -5153,11 +5283,6 @@ a.link-button,
 
 /* The source viewer is as tall as its passage, up to the screen, and scrolls
    inside when the passage is long. A PDF keeps the full height. */
-.source-viewer {
-  display: flex;
-  flex-direction: column;
-}
-
 .source-viewer > .viewer-text {
   flex: 1 1 auto;
   min-height: 0;
@@ -5174,7 +5299,7 @@ a.link-button,
 
 @media (max-width: 640px) {
   .source-viewer:has(.viewer-file) {
-    height: 92vh;
+    height: 88dvh;
   }
 }
 

@@ -2,6 +2,7 @@ import { Menu, SquarePen } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useWatchChecks } from "../../hooks/useWatchChecks";
+import { preloadPages } from "../../pages/loaders";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { IconButton } from "../ui/IconButton";
 import { PageLoading } from "../ui/PageLoading";
@@ -33,6 +34,8 @@ export function AppShell() {
   }, [splashShown]);
 
   const hideSplash = useCallback(() => setSplashShown(false), []);
+
+  useEffect(preloadPages, []);
 
   useEffect(() => {
     localStorage.setItem(FOLDED_KEY, String(folded));

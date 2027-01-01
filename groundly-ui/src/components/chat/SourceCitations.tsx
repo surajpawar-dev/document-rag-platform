@@ -1,5 +1,6 @@
 import { FileText } from "lucide-react";
 import type { Citation } from "../../lib/citations";
+import { prefetchSource } from "../../lib/pageCache";
 
 interface SourceCitationsProps {
   citations: Citation[];
@@ -21,6 +22,7 @@ export function SourceCitations({ citations, onOpen }: SourceCitationsProps) {
             className="citation-chip"
             key={citation.number}
             title={`${citation.fileName}, ${placeOf(citation)}${citation.passages.length > 1 ? `, ${citation.passages.length} passages` : ""}, ${Math.round(citation.bestScore * 100)}% match`}
+            onPointerDown={() => prefetchSource(citation)}
             onClick={() => onOpen(citation)}
           >
             <span className="cite-number">{citation.number}</span>

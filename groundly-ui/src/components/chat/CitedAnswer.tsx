@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import type { Components } from "react-markdown";
 import { type Citation, citationOfLink, linkCitations } from "../../lib/citations";
+import { prefetchSource } from "../../lib/pageCache";
 import { MarkdownAnswer } from "../markdown/MarkdownAnswer";
 
 interface CitedAnswerProps {
@@ -23,7 +24,7 @@ export function CitedAnswer({ content, citations, onOpen, streaming }: CitedAnsw
         const citation = number === undefined ? undefined : citations.find((candidate) => candidate.number === number);
         if (citation) {
           return (
-            <button type="button" className="cite-marker" title={`${citation.fileName}${citation.page === undefined ? "" : `, page ${citation.page}`}`} onClick={() => onOpen(citation)}>
+            <button type="button" className="cite-marker" title={`${citation.fileName}${citation.page === undefined ? "" : `, page ${citation.page}`}`} onPointerDown={() => prefetchSource(citation)} onClick={() => onOpen(citation)}>
               {citation.number}
             </button>
           );

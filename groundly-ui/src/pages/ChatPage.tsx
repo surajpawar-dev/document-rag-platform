@@ -168,6 +168,18 @@ export function ChatPage() {
     const abortController = new AbortController();
     abortRef.current = abortController;
 
+    // Words can arrive faster than the screen redraws, so they are gathered and drawn once per frame.
+    let pending = "";
+    let frame = 0;
+    const flushWords = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = 0;
+      if (!pending) return;
+      const words = pending;
+      pending = "";
+      updateAnswer(answerId, (message) => ({ ...message, content: message.content + words }));
+    };
+
     try {
       const conversationId = await ensureConversation();
       await streamQuery(
@@ -180,13 +192,20 @@ export function ChatPage() {
           fresh
         },
         (event) => {
-          if (event.type === "token") updateAnswer(answerId, (message) => ({ ...message, content: message.content + (event.content ?? "") }));
+          if (event.type === "token") {
+            pending += event.content ?? "";
+            if (!frame) frame = requestAnimationFrame(flushWords);
+            return;
+          }
+          flushWords();
           if (event.type === "sources") updateAnswer(answerId, (message) => ({ ...message, sources: event.sources ?? [] }));
           if (event.type === "done") updateAnswer(answerId, (message) => ({ ...message, id: event.messageId ?? message.id, saved: Boolean(event.messageId), savedAt: event.savedAt, grounding: event.grounding, isStreaming: false }));
         },
         abortController.signal
       );
+      flushWords();
     } catch (error) {
+      flushWords();
       const message = error instanceof Error ? error.message : "The answer could not be loaded.";
       updateAnswer(answerId, (item) => ({ ...item, isStreaming: false, error: message }));
     } finally {
