@@ -1,9 +1,10 @@
-import { Bot, History, UserRound } from "lucide-react";
-import { useMemo, useState } from "react";
-import ReactMarkdown, { type Components } from "react-markdown";
-import remarkGfm from "remark-gfm";
+import { History, Sparkles } from "lucide-react";
+import { memo, useMemo, useState } from "react";
+import type { Components } from "react-markdown";
 import { type Citation, citationOfLink, groupCitations, linkCitations } from "../../lib/citations";
 import type { ChatMessage as ChatMessageType, FeedbackRating } from "../../lib/types";
+import { MarkdownAnswer } from "../markdown/MarkdownAnswer";
+import { CopyButton } from "../ui/CopyButton";
 import { AnswerFeedback } from "./AnswerFeedback";
 import { SourceCitations } from "./SourceCitations";
 import { SourceViewer } from "./SourceViewer";
@@ -11,9 +12,9 @@ import { SourceViewer } from "./SourceViewer";
 interface ChatMessageProps {
   message: ChatMessageType;
   /** Given for a saved answer that can be rated. */
-  onRate?: (rating: FeedbackRating | null, comment?: string) => Promise<void>;
+  onRate?: (messageId: string, rating: FeedbackRating | null, comment?: string) => Promise<void>;
   /** Given for a saved answer to a repeat question, to answer it afresh. */
-  onAskAgain?: () => void;
+  onAskAgain?: (messageId: string) => void;
 }
 
 function savedTime(savedAt: string) {
@@ -22,14 +23,36 @@ function savedTime(savedAt: string) {
   return sameDay ? when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : when.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
 
-export function ChatMessage({ message, onRate, onAskAgain }: ChatMessageProps) {
+/** Three dots that pulse while the answer has not started yet. */
+function Thinking() {
+  return (
+    <div className="thinking" role="status" aria-label="Thinking">
+      <span />
+      <span />
+      <span />
+    </div>
+  );
+}
+
+function UserMessage({ message }: { message: ChatMessageType }) {
+  return (
+    <article className="message user">
+      <div className="message-content">
+        <div className="user-bubble">{message.content}</div>
+        <div className="message-actions">
+          <CopyButton text={message.content} label="Copy question" />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function AssistantMessage({ message, onRate, onAskAgain }: ChatMessageProps) {
   const [opened, setOpened] = useState<Citation | null>(null);
-  const canRate = Boolean(onRate) && message.role === "assistant" && !message.isStreaming && !message.error && Boolean(message.content);
   const citations = useMemo(() => groupCitations(message.sources ?? []), [message.sources]);
-  const content = message.content || (message.isStreaming ? "Thinking..." : "");
   const linked = useMemo(
-    () => (citations.length ? linkCitations(content, new Set(citations.map((citation) => citation.number))) : content),
-    [citations, content]
+    () => (citations.length ? linkCitations(message.content, new Set(citations.map((citation) => citation.number))) : message.content),
+    [citations, message.content]
   );
   const components = useMemo<Components>(
     () => ({
@@ -53,31 +76,41 @@ export function ChatMessage({ message, onRate, onAskAgain }: ChatMessageProps) {
     [citations]
   );
 
+  const finished = !message.isStreaming && Boolean(message.content) && !message.error;
   return (
-    <article className={`chat-message ${message.role}`}>
-      <div className="message-avatar">{message.role === "user" ? <UserRound size={18} /> : <Bot size={18} />}</div>
-      <div className="message-body">
-        <div className="message-meta">{message.role === "user" ? "You" : "Assistant"}</div>
+    <article className="message assistant">
+      <div className="message-avatar" aria-hidden="true">
+        <Sparkles size={15} />
+      </div>
+      <div className="message-content">
         {message.error ? <div className="error-box">{message.error}</div> : null}
-        <ReactMarkdown remarkPlugins={[remarkGfm]} components={components}>
-          {linked}
-        </ReactMarkdown>
-        {message.isStreaming ? <span className="streaming-cursor" /> : null}
+        {message.isStreaming && !message.content ? <Thinking /> : null}
+        {message.content ? <MarkdownAnswer content={linked} components={components} streaming={message.isStreaming} /> : null}
         {message.savedAt && !message.isStreaming ? (
           <div className="saved-answer-note">
             <History size={14} aria-hidden="true" />
             <span>Same answer as at {savedTime(message.savedAt)}, so no new search was needed.</span>
             {onAskAgain ? (
-              <button type="button" className="link-button" onClick={onAskAgain}>
+              <button type="button" className="link-button" onClick={() => onAskAgain(message.id)}>
                 Ask again
               </button>
             ) : null}
           </div>
         ) : null}
-        {citations.length ? <SourceCitations citations={citations} onOpen={setOpened} /> : null}
-        {canRate && onRate ? <AnswerFeedback rating={message.feedback} onRate={onRate} /> : null}
+        {citations.length && !message.isStreaming ? <SourceCitations citations={citations} onOpen={setOpened} /> : null}
+        {finished ? (
+          <div className="message-actions">
+            <CopyButton text={message.content} label="Copy answer" />
+            {onRate ? <AnswerFeedback rating={message.feedback} onRate={(rating, comment) => onRate(message.id, rating, comment)} /> : null}
+          </div>
+        ) : null}
       </div>
       {opened ? <SourceViewer citation={opened} onClose={() => setOpened(null)} /> : null}
     </article>
   );
 }
+
+/** One message of the chat. Kept from redrawing while a later answer streams in. */
+export const ChatMessage = memo(function ChatMessage(props: ChatMessageProps) {
+  return props.message.role === "user" ? <UserMessage message={props.message} /> : <AssistantMessage {...props} />;
+});

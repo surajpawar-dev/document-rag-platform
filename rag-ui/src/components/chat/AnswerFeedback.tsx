@@ -57,21 +57,23 @@ export function AnswerFeedback({ rating, onRate }: AnswerFeedbackProps) {
           type="button"
           className={`icon-button${rating === "UP" ? " active" : ""}`}
           aria-label="Good answer"
+          title="Good answer"
           aria-pressed={rating === "UP"}
           disabled={busy}
           onClick={() => void choose("UP")}
         >
-          <ThumbsUp size={15} />
+          <ThumbsUp size={15} aria-hidden="true" />
         </button>
         <button
           type="button"
           className={`icon-button${rating === "DOWN" ? " active" : ""}`}
           aria-label="Bad answer"
+          title="Bad answer"
           aria-pressed={rating === "DOWN"}
           disabled={busy}
           onClick={() => void choose("DOWN")}
         >
-          <ThumbsDown size={15} />
+          <ThumbsDown size={15} aria-hidden="true" />
         </button>
         {thanked ? <span className="answer-feedback-note">Thanks for the feedback.</span> : null}
       </div>

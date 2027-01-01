@@ -1,30 +1,32 @@
-import { FileQuestion, Search, ShieldCheck } from "lucide-react";
+import { FileSearch, ListChecks, ShieldCheck, Sparkles } from "lucide-react";
 
 const prompts = [
-  "Summarize the indexed documents for onboarding a new team member.",
-  "Find security-related requirements and cite the source chunks.",
-  "Compare the uploaded documents and list conflicting facts."
+  { icon: ListChecks, title: "Summarise my documents", prompt: "Summarize the indexed documents for onboarding a new team member." },
+  { icon: ShieldCheck, title: "Find security requirements", prompt: "Find security-related requirements and cite the source chunks." },
+  { icon: FileSearch, title: "Spot conflicting facts", prompt: "Compare the uploaded documents and list conflicting facts." }
 ];
 
-export function WelcomeScreen({ onPrompt }: { onPrompt: (prompt: string) => void }) {
+export function WelcomeHeading({ name }: { name?: string }) {
   return (
     <div className="welcome">
-      <div className="welcome-orb">
-        <Search size={34} />
+      <div className="welcome-mark" aria-hidden="true">
+        <Sparkles size={22} />
       </div>
-      <h2>Ask across your knowledge base</h2>
-      <p>Choose a search scope, ask a question, and review grounded answers with source citations.</p>
-      <div className="prompt-grid">
-        {prompts.map((prompt, index) => {
-          const Icon = index === 0 ? FileQuestion : index === 1 ? ShieldCheck : Search;
-          return (
-            <button type="button" key={prompt} onClick={() => onPrompt(prompt)}>
-              <Icon size={18} />
-              {prompt}
-            </button>
-          );
-        })}
-      </div>
+      <h2>{name ? `What can I find for you, ${name}?` : "What can I find for you?"}</h2>
+      <p>Ask about your documents, a collection, or anything else. Answers link to their sources.</p>
+    </div>
+  );
+}
+
+export function PromptSuggestions({ onPrompt }: { onPrompt: (prompt: string) => void }) {
+  return (
+    <div className="prompt-grid">
+      {prompts.map(({ icon: Icon, title, prompt }) => (
+        <button type="button" key={title} onClick={() => onPrompt(prompt)}>
+          <Icon size={16} aria-hidden="true" />
+          <span>{title}</span>
+        </button>
+      ))}
     </div>
   );
 }

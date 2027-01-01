@@ -1,15 +1,12 @@
-import { useEffect, type ReactNode } from "react";
-
-const APP_NAME = "RAG Assistant";
+import type { ReactNode } from "react";
+import { useDocumentTitle } from "../../hooks/useDocumentTitle";
 
 export function PageHeader({ title, description, actions }: { title: string; description?: string; actions?: ReactNode }) {
-  useEffect(() => {
-    document.title = `${title} · ${APP_NAME}`;
-  }, [title]);
+  useDocumentTitle(title);
 
   return (
     <header className="page-header">
-      <div>
+      <div className="page-heading">
         <h1>{title}</h1>
         {description ? <p>{description}</p> : null}
       </div>

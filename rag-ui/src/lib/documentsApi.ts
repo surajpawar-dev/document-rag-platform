@@ -35,7 +35,7 @@ export function reprocessDocument(documentId: string) {
 }
 
 export function getDocumentChunks(documentId: string, page = 0, size = 50) {
-  return requestJson(`${apiConfig.documentsBase}/documents/${documentId}/chunks?page=${page}&size=${size}`);
+  return requestJson<Page<ChunkRecord>>(`${apiConfig.documentsBase}/documents/${documentId}/chunks?page=${page}&size=${size}`);
 }
 
 /** The chunks found on one page of a document. */

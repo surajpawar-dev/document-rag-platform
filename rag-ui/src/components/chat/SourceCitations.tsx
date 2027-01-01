@@ -1,3 +1,4 @@
+import { FileText } from "lucide-react";
 import type { Citation } from "../../lib/citations";
 
 interface SourceCitationsProps {
@@ -5,19 +6,30 @@ interface SourceCitationsProps {
   onOpen: (citation: Citation) => void;
 }
 
+function placeOf(citation: Citation) {
+  return citation.page === undefined ? `Part ${citation.passages[0].chunkOrder + 1}` : `Page ${citation.page}`;
+}
+
 export function SourceCitations({ citations, onOpen }: SourceCitationsProps) {
   return (
     <div className="citations">
-      <span className="section-label">Sources</span>
-      {citations.map((citation) => (
-        <button type="button" className="citation-card" key={citation.number} onClick={() => onOpen(citation)}>
-          <span className="cite-number">{citation.number}</span>
-          <strong>{citation.fileName}</strong>
-          <span>{citation.page === undefined ? `Part ${citation.passages[0].chunkOrder + 1}` : `Page ${citation.page}`}</span>
-          {citation.passages.length > 1 ? <span className="citation-count">{citation.passages.length} passages</span> : null}
-          <span className="citation-score">{Math.round(citation.bestScore * 100)}%</span>
-        </button>
-      ))}
+      <span className="citations-label">Sources</span>
+      <div className="citation-list">
+        {citations.map((citation) => (
+          <button
+            type="button"
+            className="citation-chip"
+            key={citation.number}
+            title={`${citation.fileName}, ${placeOf(citation)}${citation.passages.length > 1 ? `, ${citation.passages.length} passages` : ""}, ${Math.round(citation.bestScore * 100)}% match`}
+            onClick={() => onOpen(citation)}
+          >
+            <span className="cite-number">{citation.number}</span>
+            <FileText size={13} aria-hidden="true" />
+            <span className="citation-name">{citation.fileName}</span>
+            <span className="citation-place">{placeOf(citation)}</span>
+          </button>
+        ))}
+      </div>
     </div>
   );
 }

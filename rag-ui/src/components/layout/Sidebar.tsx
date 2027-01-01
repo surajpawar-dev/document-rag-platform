@@ -1,96 +1,124 @@
-import { Database, FileText, LogOut, MessageSquarePlus, MessagesSquare, Settings, Sparkles } from "lucide-react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { Database, FileText, LogOut, MessagesSquare, Moon, PanelLeftClose, Settings, Sparkles, SquarePen, Sun } from "lucide-react";
+import { useMemo } from "react";
+import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
+import { useTheme } from "../../hooks/useTheme";
 import { useServerList } from "../../lib/changes";
-import { listCollections } from "../../lib/collectionsApi";
+import { groupChatsByDay } from "../../lib/chatGroups";
 import { listConversations } from "../../lib/conversationsApi";
-import { listDocuments } from "../../lib/documentsApi";
+import { IconButton } from "../ui/IconButton";
 
-export function Sidebar() {
+/** How many recent chats the list shows. */
+const RECENT_CHATS = 40;
+
+const pages = [
+  { to: "/documents", label: "Documents", icon: FileText },
+  { to: "/collections", label: "Collections", icon: Database },
+  { to: "/settings", label: "Settings", icon: Settings }
+];
+
+function initialsOf(name: string) {
+  const parts = name.replace(/@.*/, "").split(/[\s._-]+/).filter(Boolean);
+  return (parts.length > 1 ? parts[0][0] + parts[1][0] : (parts[0] ?? "?").slice(0, 2)).toUpperCase();
+}
+
+interface SidebarProps {
+  /** Closes the menu on a phone, or folds it away on a wide screen. */
+  onClose: () => void;
+}
+
+export function Sidebar({ onClose }: SidebarProps) {
   const navigate = useNavigate();
+  const { search, pathname } = useLocation();
   const { user, logout } = useAuth();
-  const sessions = useServerList("conversations", listConversations).items.slice(0, 8);
-  const documents = useServerList("documents", listDocuments).items.slice(0, 5);
-  const collections = useServerList("collections", listCollections).items.slice(0, 5);
+  const { theme, toggleTheme } = useTheme();
+  const chats = useServerList("conversations", listConversations).items;
+  const groups = useMemo(() => groupChatsByDay(chats.slice(0, RECENT_CHATS)), [chats]);
+  const openChat = pathname === "/chat" ? new URLSearchParams(search).get("session") : null;
 
   return (
-    <aside className="sidebar glass-panel">
-      <div className="brand">
-        <div className="brand-mark">
-          <Sparkles size={20} />
-        </div>
-        <div>
-          <strong>RAG Assistant</strong>
-          <span>Enterprise Knowledge AI</span>
-        </div>
+    <aside className="sidebar" id="app-sidebar" aria-label="Main menu">
+      <div className="sidebar-top">
+        <Link to="/chat" className="brand" aria-label="RAG Assistant, new chat">
+          <span className="brand-mark" aria-hidden="true">
+            <Sparkles size={16} />
+          </span>
+          <span className="brand-name">RAG Assistant</span>
+        </Link>
+        <IconButton label="Close menu" className="sidebar-close" onClick={onClose}>
+          <PanelLeftClose size={18} />
+        </IconButton>
       </div>
 
-      <button type="button" className="primary-action" onClick={() => navigate("/chat")}>
-        <MessageSquarePlus size={18} />
-        New Chat
-      </button>
-
-      <nav className="nav-list">
-        <NavLink to="/chat">
-          <MessagesSquare size={18} aria-hidden="true" />
+      <nav className="nav-list" aria-label="Pages">
+        <button type="button" className="nav-item new-chat" onClick={() => navigate("/chat")}>
+          <SquarePen size={17} aria-hidden="true" />
+          <span className="nav-label">New chat</span>
+        </button>
+        <NavLink to="/chat" end className={({ isActive }) => `nav-item${isActive && !openChat ? " active" : ""}`}>
+          <MessagesSquare size={17} aria-hidden="true" />
           <span className="nav-label">Chat</span>
         </NavLink>
-        <NavLink to="/documents">
-          <FileText size={18} aria-hidden="true" />
-          <span className="nav-label">Documents</span>
-        </NavLink>
-        <NavLink to="/collections">
-          <Database size={18} aria-hidden="true" />
-          <span className="nav-label">Collections</span>
-        </NavLink>
-        <NavLink to="/settings">
-          <Settings size={18} aria-hidden="true" />
-          <span className="nav-label">Settings</span>
-        </NavLink>
+        {pages.map(({ to, label, icon: Icon }) => (
+          <NavLink key={to} to={to} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
+            <Icon size={17} aria-hidden="true" />
+            <span className="nav-label">{label}</span>
+          </NavLink>
+        ))}
       </nav>
 
-      <div className="sidebar-section">
-        <span className="section-label">Chat history</span>
-        {sessions.length ? (
-          sessions.map((session) => (
-            <NavLink className="sidebar-row" to={`/chat?session=${session.id}`} key={session.id}>
-              {session.title}
-            </NavLink>
+      <div className="sidebar-history" aria-label="Recent chats">
+        {groups.length ? (
+          groups.map((group) => (
+            <section className="history-group" key={group.label}>
+              <h2 className="section-label">{group.label}</h2>
+              {group.chats.map((chat) => (
+                <Link
+                  key={chat.id}
+                  to={`/chat?session=${chat.id}`}
+                  className={`history-row${openChat === chat.id ? " active" : ""}`}
+                  aria-current={openChat === chat.id ? "page" : undefined}
+                  title={chat.title}
+                >
+                  {chat.title || "Untitled chat"}
+                </Link>
+              ))}
+            </section>
           ))
         ) : (
-          <p className="muted">No chats yet</p>
+          <p className="history-empty">Your chats will show here.</p>
         )}
       </div>
 
-      <div className="sidebar-section">
-        <span className="section-label">Collections</span>
-        {collections.length ? collections.map((collection) => <span className="sidebar-row" key={collection.id}>{collection.name}</span>) : <p className="muted">Create folders for focused search</p>}
-      </div>
-
-      <div className="sidebar-section sidebar-documents">
-        <span className="section-label">Documents</span>
-        {documents.length ? documents.map((document) => <span className="sidebar-row" key={document.id}>{document.title || document.fileName}</span>) : <p className="muted">Upload PDFs to start</p>}
-      </div>
-
-      {user && (
-        <div className="sidebar-user">
-          <div>
-            <strong>{user.displayName || user.email}</strong>
-            {user.displayName && <span>{user.email}</span>}
+      <div className="sidebar-footer">
+        {user ? (
+          <div className="sidebar-user">
+            <span className="avatar" aria-hidden="true">
+              {initialsOf(user.displayName || user.email)}
+            </span>
+            <span className="sidebar-user-text">
+              <strong>{user.displayName || user.email}</strong>
+              {user.displayName ? <span>{user.email}</span> : null}
+            </span>
           </div>
-          <button
-            type="button"
-            title="Sign out"
-            aria-label="Sign out"
+        ) : (
+          <span className="sidebar-user-text muted">Signed in on this device</span>
+        )}
+        <IconButton label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"} onClick={toggleTheme}>
+          {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+        </IconButton>
+        {user ? (
+          <IconButton
+            label="Sign out"
             onClick={async () => {
               await logout();
               navigate("/login", { replace: true });
             }}
           >
             <LogOut size={16} />
-          </button>
-        </div>
-      )}
+          </IconButton>
+        ) : null}
+      </div>
     </aside>
   );
 }

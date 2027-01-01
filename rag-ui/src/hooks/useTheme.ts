@@ -1,14 +1,34 @@
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 
-type Theme = "light" | "dark";
+export type Theme = "light" | "dark";
 
+const STORAGE_KEY = "rag-ui.theme";
+const listeners = new Set<() => void>();
+
+function initialTheme(): Theme {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved === "light" || saved === "dark") return saved;
+  // With nothing chosen yet, follow the device.
+  return window.matchMedia?.("(prefers-color-scheme: light)").matches ? "light" : "dark";
+}
+
+let theme: Theme = initialTheme();
+document.documentElement.dataset.theme = theme;
+
+function setTheme(next: Theme) {
+  theme = next;
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem(STORAGE_KEY, next);
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+/** The colour theme, shared by every part of the page that shows or changes it. */
 export function useTheme() {
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem("rag-ui.theme") as Theme) || "dark");
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-    localStorage.setItem("rag-ui.theme", theme);
-  }, [theme]);
-
-  return { theme, setTheme, toggleTheme: () => setTheme((current) => (current === "dark" ? "light" : "dark")) };
+  const current = useSyncExternalStore(subscribe, () => theme);
+  return { theme: current, setTheme, toggleTheme: () => setTheme(current === "dark" ? "light" : "dark") };
 }

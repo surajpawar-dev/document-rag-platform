@@ -58,13 +58,14 @@ export function LoginPage() {
     <div className="auth-page">
       <form className="auth-card glass-panel" onSubmit={submit}>
         <div className="brand">
-          <div className="brand-mark">
-            <Sparkles size={20} />
-          </div>
-          <div>
-            <strong>RAG Assistant</strong>
-            <span>{mode === "register" ? "Create an account" : "Sign in to continue"}</span>
-          </div>
+          <span className="brand-mark" aria-hidden="true">
+            <Sparkles size={16} />
+          </span>
+          <span className="brand-name">RAG Assistant</span>
+        </div>
+        <div className="auth-title">
+          <h1>{mode === "register" ? "Create your account" : "Welcome back"}</h1>
+          <p>{mode === "register" ? "Start asking questions about your documents." : "Sign in to continue to your chats and documents."}</p>
         </div>
 
         {mode === "register" && (

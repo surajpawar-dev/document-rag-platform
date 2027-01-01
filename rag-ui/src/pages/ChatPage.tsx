@@ -1,13 +1,14 @@
-import { FileDown, Printer, Trash2 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { ArrowDown, FileDown, Printer, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { ChatComposer } from "../components/chat/ChatComposer";
+import { useAuth } from "../auth/AuthContext";
+import { ChatComposer, type ChatComposerHandle } from "../components/chat/ChatComposer";
 import { ChatMessage } from "../components/chat/ChatMessage";
 import { FollowUpSuggestions } from "../components/chat/FollowUpSuggestions";
 import { ScopeSelector } from "../components/chat/ScopeSelector";
-import { WelcomeScreen } from "../components/chat/WelcomeScreen";
+import { PromptSuggestions, WelcomeHeading } from "../components/chat/WelcomeScreen";
 import { IconButton } from "../components/ui/IconButton";
-import { PageHeader } from "../components/ui/PageHeader";
+import { useDocumentTitle } from "../hooks/useDocumentTitle";
 import { notifyChanged, useServerList } from "../lib/changes";
 import { chatToMarkdown, downloadText, exportableMessages, exportFileName, printHtml } from "../lib/chatExport";
 import { listCollections } from "../lib/collectionsApi";
@@ -28,7 +29,10 @@ export function ChatPage() {
   const abortRef = useRef<AbortController | null>(null);
   const startedHere = useRef<string | null>(null);
   const threadRef = useRef<HTMLElement | null>(null);
+  const composerRef = useRef<ChatComposerHandle>(null);
   const followLatest = useRef(true);
+  const [awayFromLatest, setAwayFromLatest] = useState(false);
+  const { user } = useAuth();
   const documents = useServerList("documents", listDocuments).items;
   const collections = useServerList("collections", listCollections).items;
 
@@ -56,22 +60,52 @@ export function ChatPage() {
     };
   }, [sessionId]);
 
+  const hasMessages = messages.length > 0;
+  useDocumentTitle(title.trim() || (hasMessages ? "Chat" : "New chat"));
+
   // Keeps the newest message in view while an answer streams in, unless the reader has scrolled
-  // up to read something earlier.
+  // up to read something earlier; then a button offers the way back down.
   useEffect(() => {
     const thread = threadRef.current;
     if (!thread) return;
     const onScroll = () => {
-      followLatest.current = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
+      const near = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
+      followLatest.current = near;
+      setAwayFromLatest(!near);
     };
     thread.addEventListener("scroll", onScroll, { passive: true });
     return () => thread.removeEventListener("scroll", onScroll);
-  }, []);
+  }, [hasMessages]);
 
   useEffect(() => {
     const thread = threadRef.current;
     if (thread && followLatest.current) thread.scrollTop = thread.scrollHeight;
   }, [messages]);
+
+  // Code colouring, sources and suggestions can change the height after the text arrives,
+  // so the thread also stays pinned to the bottom when its size changes.
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (!thread || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(() => {
+      if (followLatest.current) thread.scrollTop = thread.scrollHeight;
+    });
+    observer.observe(thread);
+    if (thread.firstElementChild) observer.observe(thread.firstElementChild);
+    return () => observer.disconnect();
+  }, [hasMessages]);
+
+  // A new chat starts with the cursor in the question box.
+  useEffect(() => {
+    if (!sessionId) composerRef.current?.focus();
+  }, [sessionId]);
+
+  const scrollToLatest = useCallback(() => {
+    const thread = threadRef.current;
+    if (!thread) return;
+    followLatest.current = true;
+    thread.scrollTo({ top: thread.scrollHeight, behavior: "smooth" });
+  }, []);
 
   const validateScope = () => {
     if (scope.mode === "SPECIFIC" && !scope.documentIds.length) return "Select at least one document before asking.";
@@ -83,12 +117,15 @@ export function ChatPage() {
     setMessages((current) => current.map((message) => (message.id === answerId ? change(message) : message)));
   };
 
-  const rate = (messageId: string) => async (rating: FeedbackRating | null, comment?: string) => {
-    if (!sessionId) return;
-    if (rating) await rateAnswer(sessionId, messageId, rating, comment);
-    else await clearRating(sessionId, messageId);
-    updateAnswer(messageId, (message) => ({ ...message, feedback: rating ?? undefined }));
-  };
+  const rate = useCallback(
+    async (messageId: string, rating: FeedbackRating | null, comment?: string) => {
+      if (!sessionId) return;
+      if (rating) await rateAnswer(sessionId, messageId, rating, comment);
+      else await clearRating(sessionId, messageId);
+      setMessages((current) => current.map((message) => (message.id === messageId ? { ...message, feedback: rating ?? undefined } : message)));
+    },
+    [sessionId]
+  );
 
   const ensureConversation = async () => {
     if (sessionId) return sessionId;
@@ -145,11 +182,16 @@ export function ChatPage() {
     }
   };
 
-  const askAgain = (answerId: string) => {
-    const index = messages.findIndex((message) => message.id === answerId);
-    const question = messages.slice(0, index).reverse().find((message) => message.role === "user");
-    if (question) void sendQuestion(question.content, true);
-  };
+  const messagesRef = useRef(messages);
+  messagesRef.current = messages;
+  const sendRef = useRef(sendQuestion);
+  sendRef.current = sendQuestion;
+  const askAgain = useCallback((answerId: string) => {
+    const current = messagesRef.current;
+    const index = current.findIndex((message) => message.id === answerId);
+    const question = current.slice(0, index).reverse().find((message) => message.role === "user");
+    if (question) void sendRef.current(question.content, true);
+  }, []);
 
   const stopStreaming = () => {
     abortRef.current?.abort();
@@ -190,40 +232,77 @@ export function ChatPage() {
     }
   };
 
+  const firstName = user?.displayName?.trim().split(/\s+/)[0];
+  const lastAnswer = [...messages].reverse().find((message) => message.role === "assistant");
+  const showFollowUps = Boolean(lastAnswer?.content) && !lastAnswer?.isStreaming && !isStreaming;
+  const composer = (
+    <ChatComposer
+      ref={composerRef}
+      isStreaming={isStreaming}
+      onSubmit={sendQuestion}
+      onStop={stopStreaming}
+      placeholder={scope.mode === "GENERAL" ? "Ask anything" : "Ask about your documents"}
+      tools={<ScopeSelector scope={scope} documents={documents} collections={collections} onChange={setScope} />}
+    />
+  );
+
   return (
-    <div className="chat-page">
-      <PageHeader
-        title="Chat"
-        description="Grounded answers with streaming responses and source citations."
-        actions={
-          sessionId ? (
-            <div className="icon-actions">
-              <IconButton label="Download as Markdown" disabled={!canExport} onClick={downloadMarkdown}>
-                <FileDown size={16} />
-              </IconButton>
-              <IconButton label="Save as PDF" disabled={!canExport} onClick={() => void saveAsPdf()}>
-                <Printer size={16} />
-              </IconButton>
-              <IconButton label="Delete chat" onClick={() => void removeChat()}>
-                <Trash2 size={16} />
-              </IconButton>
+    <div className={`chat-page${hasMessages ? "" : " is-empty"}`}>
+      <header className="chat-header">
+        <h1 className="chat-title">{title.trim() || (hasMessages ? "Chat" : "New chat")}</h1>
+        {sessionId ? (
+          <div className="icon-actions">
+            <IconButton label="Download as Markdown" disabled={!canExport} onClick={downloadMarkdown}>
+              <FileDown size={17} />
+            </IconButton>
+            <IconButton label="Save as PDF" disabled={!canExport} onClick={() => void saveAsPdf()}>
+              <Printer size={17} />
+            </IconButton>
+            <IconButton label="Delete chat" className="danger" onClick={() => void removeChat()}>
+              <Trash2 size={17} />
+            </IconButton>
+          </div>
+        ) : null}
+      </header>
+
+      {hasMessages ? (
+        <>
+          <section className="chat-thread" ref={threadRef} aria-live="polite" aria-busy={isStreaming}>
+            <div className="chat-column">
+              {loadError ? <div className="error-box">{loadError}</div> : null}
+              {messages.map((message) => (
+                <ChatMessage
+                  key={message.id}
+                  message={message}
+                  onRate={sessionId && message.saved ? rate : undefined}
+                  onAskAgain={message.savedAt && !isStreaming ? askAgain : undefined}
+                />
+              ))}
             </div>
-          ) : null
-        }
-      />
-      {loadError ? <div className="error-box">{loadError}</div> : null}
-      <ScopeSelector scope={scope} documents={documents} collections={collections} onChange={setScope} />
-
-      <section className="chat-thread" ref={threadRef} aria-live="polite" aria-busy={isStreaming}>
-        {messages.length ? messages.map((message) => (
-            <ChatMessage key={message.id} message={message} onRate={sessionId && message.saved ? rate(message.id) : undefined}
-              onAskAgain={message.savedAt && !isStreaming ? () => askAgain(message.id) : undefined}
-            />
-          )) : <WelcomeScreen onPrompt={sendQuestion} />}
-      </section>
-
-      {messages.some((message) => message.role === "assistant" && message.content && !message.isStreaming) ? <FollowUpSuggestions onSelect={sendQuestion} /> : null}
-      <ChatComposer isStreaming={isStreaming} onSubmit={sendQuestion} onStop={stopStreaming} />
+          </section>
+          <div className="chat-bottom">
+            <div className="chat-column">
+              {awayFromLatest ? (
+                <button type="button" className="scroll-latest" aria-label="Go to the latest message" title="Go to the latest message" onClick={scrollToLatest}>
+                  <ArrowDown size={16} aria-hidden="true" />
+                </button>
+              ) : null}
+              {showFollowUps ? <FollowUpSuggestions onSelect={sendQuestion} /> : null}
+              {composer}
+              <p className="composer-hint">Answers can be wrong. Check the sources for anything important.</p>
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="chat-empty">
+          <div className="chat-column">
+            {loadError ? <div className="error-box">{loadError}</div> : null}
+            <WelcomeHeading name={firstName} />
+            {composer}
+            <PromptSuggestions onPrompt={sendQuestion} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }

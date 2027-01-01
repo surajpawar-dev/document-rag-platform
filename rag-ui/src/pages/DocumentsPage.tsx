@@ -1,4 +1,4 @@
-import { Eye, RefreshCw, Trash2 } from "lucide-react";
+import { Eye, FileText, RefreshCw, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { DocumentUpload } from "../components/documents/DocumentUpload";
@@ -9,7 +9,8 @@ import { notifyChanged, useServerList } from "../lib/changes";
 import { watchDocumentProgress, type DocumentProgress } from "../lib/documentEvents";
 import { deleteDocument, getDocument, getDocumentChunks, listDocuments, reprocessDocument } from "../lib/documentsApi";
 import { uploadDocument } from "../lib/uploadApi";
-import type { DocumentRecord } from "../lib/types";
+import { formatBytes } from "../lib/format";
+import type { ChunkRecord, DocumentRecord } from "../lib/types";
 
 export function DocumentsPage() {
   const { user } = useAuth();
@@ -17,7 +18,7 @@ export function DocumentsPage() {
   const [pending, setPending] = useState<DocumentRecord[]>([]);
   const documents = useMemo(() => [...pending.filter((item) => !saved.some((document) => document.id === item.id)), ...saved], [pending, saved]);
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
-  const [chunks, setChunks] = useState<unknown>(null);
+  const [chunks, setChunks] = useState<ChunkRecord[] | null>(null);
   const [error, setError] = useState("");
   const indexedCount = useMemo(() => documents.filter((document) => document.processingStatus === "INDEXED").length, [documents]);
 
@@ -92,7 +93,7 @@ export function DocumentsPage() {
       };
       setSelected(nextDocument);
       replace(nextDocument);
-      setChunks(await getDocumentChunks(document.id, 0, 10));
+      setChunks((await getDocumentChunks(document.id, 0, 10)).content);
     } catch (viewError) {
       setError(viewError instanceof Error ? viewError.message : "Could not load document details.");
     }
@@ -125,42 +126,54 @@ export function DocumentsPage() {
 
   return (
     <div className="page-stack">
-      <PageHeader title="Documents" description={`${documents.length} uploaded, ${indexedCount} indexed`} />
+      <PageHeader title="Documents" description={documents.length ? `${documents.length} uploaded, ${indexedCount} ready to search` : "Upload files to search them in chat."} />
       {error || loadError ? <div className="error-box">{error || loadError}</div> : null}
       <DocumentUpload onUpload={upload} />
 
-      <section className="table-panel glass-panel">
+      <section className="table-panel">
         <table>
           <thead>
             <tr>
-              <th>Document Name</th>
-              <th>Upload Date</th>
+              <th>Name</th>
+              <th>Uploaded</th>
               <th>Status</th>
-              <th>Chunks</th>
-              <th>Actions</th>
+              <th className="numeric">Parts</th>
+              <th aria-label="Actions" />
             </tr>
           </thead>
           <tbody>
             {documents.length ? (
-              documents.map((document) => (
-                <tr key={document.id}>
-                  <td>
-                    <strong>{document.title || document.fileName}</strong>
-                    <span>{document.fileName}</span>
-                  </td>
-                  <td>{new Date(document.uploadDate).toLocaleString()}</td>
-                  <td><StatusBadge status={document.processingStatus} progress={document.progress} /></td>
-                  <td>{document.chunkCount ?? "-"}</td>
-                  <td className="icon-actions">
-                    <IconButton label={`View ${document.title || document.fileName}`} onClick={() => void viewDocument(document)}><Eye size={16} /></IconButton>
-                    <IconButton label={`Re-index ${document.title || document.fileName}`} onClick={() => void reindex(document)}><RefreshCw size={16} /></IconButton>
-                    <IconButton label={`Delete ${document.title || document.fileName}`} onClick={() => void remove(document)}><Trash2 size={16} /></IconButton>
-                  </td>
-                </tr>
-              ))
+              documents.map((document) => {
+                const name = document.title || document.fileName;
+                return (
+                  <tr key={document.id} className={selected?.id === document.id ? "selected" : undefined}>
+                    <td>
+                      <div className="file-cell">
+                        <span className="file-icon" aria-hidden="true">
+                          <FileText size={16} />
+                        </span>
+                        <span className="file-text">
+                          <strong title={name}>{name}</strong>
+                          <span>{detailsOf(document)}</span>
+                        </span>
+                      </div>
+                    </td>
+                    <td className="nowrap">{shortDate(document.uploadDate)}</td>
+                    <td><StatusBadge status={document.processingStatus} progress={document.progress} /></td>
+                    <td className="numeric">{document.chunkCount ?? "–"}</td>
+                    <td>
+                      <div className="row-actions">
+                        <IconButton label={`View ${name}`} onClick={() => void viewDocument(document)}><Eye size={16} /></IconButton>
+                        <IconButton label={`Re-index ${name}`} onClick={() => void reindex(document)}><RefreshCw size={16} /></IconButton>
+                        <IconButton label={`Delete ${name}`} className="danger" onClick={() => void remove(document)}><Trash2 size={16} /></IconButton>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })
             ) : (
               <tr>
-                <td colSpan={5} className="empty-cell">Upload a document to populate document management.</td>
+                <td colSpan={5} className="empty-cell">No documents yet. Drop a file above to get started.</td>
               </tr>
             )}
           </tbody>
@@ -168,12 +181,52 @@ export function DocumentsPage() {
       </section>
 
       {selected ? (
-        <section className="detail-panel glass-panel">
-          <h2>{selected.title || selected.fileName}</h2>
-          <p>{selected.failureReason || "Document details and first chunks will appear here when available from the processing service."}</p>
-          <pre>{chunks ? JSON.stringify(chunks, null, 2) : "No chunks loaded."}</pre>
+        <section className="detail-panel" aria-label={`Details of ${selected.title || selected.fileName}`}>
+          <header className="detail-header">
+            <div>
+              <h2>{selected.title || selected.fileName}</h2>
+              <p>{detailsOf(selected)}{selected.language ? ` · ${selected.language}` : ""}</p>
+            </div>
+            <IconButton label="Close details" onClick={() => setSelected(null)}>
+              <X size={16} />
+            </IconButton>
+          </header>
+          {selected.failureReason ? <div className="error-box">{selected.failureReason}</div> : null}
+          {chunks === null ? (
+            <div className="skeleton-stack" aria-label="Loading parts">
+              <span className="skeleton" />
+              <span className="skeleton" />
+            </div>
+          ) : chunks.length ? (
+            <ol className="chunk-list">
+              {chunks.map((chunk) => (
+                <li key={chunk.id}>
+                  <span className="chunk-place">{chunk.pageNumber ? `Page ${chunk.pageNumber}` : `Part ${chunk.chunkOrder + 1}`}</span>
+                  <p>{chunk.content}</p>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="muted">No text parts yet. They appear once the file has been read.</p>
+          )}
         </section>
       ) : null}
     </div>
   );
+}
+
+/** The file's kind and size, with its file name when the title is different. */
+function detailsOf(document: DocumentRecord) {
+  const dot = document.fileName.lastIndexOf(".");
+  const kind = dot > 0 ? document.fileName.slice(dot + 1).toUpperCase() : "File";
+  const parts = [kind];
+  if (document.size) parts.push(formatBytes(document.size));
+  if (document.title && document.title !== document.fileName && !document.fileName.startsWith(`${document.title}.`)) parts.push(document.fileName);
+  return parts.join(" · ");
+}
+
+function shortDate(value: string) {
+  const when = new Date(value);
+  const sameYear = when.getFullYear() === new Date().getFullYear();
+  return when.toLocaleString([], { month: "short", day: "numeric", year: sameYear ? undefined : "numeric", hour: "numeric", minute: "2-digit" });
 }

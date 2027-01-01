@@ -40,19 +40,24 @@ export function UsageCard() {
   const resetsAt = questions?.resetsAt ?? uploads?.resetsAt;
 
   return (
-    <article className="settings-card glass-panel usage-card">
-      <h2>Your usage today</h2>
-      {failed ? <p>Usage could not be loaded right now.</p> : null}
-      {!failed && meters.length === 0 ? <p>Loading…</p> : null}
+    <div className="usage-card">
+      {failed ? <p className="muted">Usage could not be loaded right now.</p> : null}
+      {!failed && meters.length === 0 ? (
+        <div className="skeleton-stack" aria-label="Loading usage">
+          <span className="skeleton" />
+          <span className="skeleton" />
+          <span className="skeleton" />
+        </div>
+      ) : null}
       <ul className="usage-meters">
         {meters.map((meter) => (
           <UsageMeter key={meter.label} meter={meter} />
         ))}
       </ul>
       {resetsAt && meters.some((meter) => meter.limit > 0) ? (
-        <p className="usage-reset">Daily counts start again at {new Date(resetsAt).toLocaleString()}.</p>
+        <p className="usage-reset">Daily counts start again at {new Date(resetsAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}.</p>
       ) : null}
-    </article>
+    </div>
   );
 }
 

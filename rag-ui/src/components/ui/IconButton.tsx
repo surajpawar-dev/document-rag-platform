@@ -7,9 +7,9 @@ interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 
 }
 
 /** A button that shows only an icon, with its label as the tooltip and the accessible name. */
-export function IconButton({ label, children, ...props }: IconButtonProps) {
+export function IconButton({ label, children, className, ...props }: IconButtonProps) {
   return (
-    <button type="button" title={label} aria-label={label} {...props}>
+    <button type="button" title={label} aria-label={label} className={className ? `icon-button ${className}` : "icon-button"} {...props}>
       {children}
     </button>
   );
