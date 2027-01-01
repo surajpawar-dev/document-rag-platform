@@ -1,4 +1,4 @@
-import { Trash2 } from "lucide-react";
+import { FileDown, Printer, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { ChatComposer } from "../components/chat/ChatComposer";
@@ -8,6 +8,7 @@ import { ScopeSelector } from "../components/chat/ScopeSelector";
 import { WelcomeScreen } from "../components/chat/WelcomeScreen";
 import { PageHeader } from "../components/ui/PageHeader";
 import { notifyChanged, useServerList } from "../lib/changes";
+import { chatToMarkdown, downloadText, exportableMessages, exportFileName, printHtml } from "../lib/chatExport";
 import { listCollections } from "../lib/collectionsApi";
 import { clearRating, createConversation, deleteConversation, getConversation, rateAnswer } from "../lib/conversationsApi";
 import { listDocuments } from "../lib/documentsApi";
@@ -19,6 +20,7 @@ export function ChatPage() {
   const [params, setParams] = useSearchParams();
   const sessionId = params.get("session");
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
+  const [title, setTitle] = useState("");
   const [loadError, setLoadError] = useState("");
   const [scope, setScope] = useState<SearchScope>({ mode: "GENERAL", documentIds: [], collectionId: "" });
   const [isStreaming, setIsStreaming] = useState(false);
@@ -30,6 +32,7 @@ export function ChatPage() {
   useEffect(() => {
     if (!sessionId) {
       setMessages([]);
+      setTitle("");
       setLoadError("");
       return;
     }
@@ -39,6 +42,7 @@ export function ChatPage() {
       .then((session) => {
         if (!active) return;
         setMessages(session.messages);
+        setTitle(session.title);
         setLoadError("");
       })
       .catch((error: unknown) => {
@@ -131,6 +135,28 @@ export function ChatPage() {
     setIsStreaming(false);
   };
 
+  const exportChat = () => {
+    const firstQuestion = messages.find((message) => message.role === "user")?.content ?? "";
+    return { title: title.trim() || firstQuestion.slice(0, 80) || "Chat", messages, exportedAt: new Date() };
+  };
+
+  const downloadMarkdown = () => {
+    const chat = exportChat();
+    downloadText(exportFileName(chat.title, chat.exportedAt, "md"), chatToMarkdown(chat), "text/markdown;charset=utf-8");
+  };
+
+  const saveAsPdf = async () => {
+    try {
+      // Loaded on first use, so the chat page does not carry the page renderer.
+      const { chatToHtml } = await import("../lib/chatPrint");
+      printHtml(chatToHtml(exportChat()));
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : "Could not prepare the PDF.");
+    }
+  };
+
+  const canExport = !isStreaming && exportableMessages(messages).length > 0;
+
   const removeChat = async () => {
     if (!sessionId || !window.confirm("Delete this chat? Its messages cannot be brought back.")) return;
     try {
@@ -148,7 +174,13 @@ export function ChatPage() {
       <PageHeader title="Chat" description="Grounded answers with streaming responses and source citations." />
       {sessionId ? (
         <div className="icon-actions">
-          <button title="Delete chat" onClick={() => void removeChat()}>
+          <button title="Download as Markdown" aria-label="Download as Markdown" disabled={!canExport} onClick={downloadMarkdown}>
+            <FileDown size={16} />
+          </button>
+          <button title="Save as PDF" aria-label="Save as PDF" disabled={!canExport} onClick={() => void saveAsPdf()}>
+            <Printer size={16} />
+          </button>
+          <button title="Delete chat" aria-label="Delete chat" onClick={() => void removeChat()}>
             <Trash2 size={16} />
           </button>
         </div>

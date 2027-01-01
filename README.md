@@ -391,6 +391,10 @@ or only the ones you need). The UI asks the auth service whether sign-in is need
 service is not running, it opens without a sign-in page, so run the other services with login off
 too. `npm run build` type-checks and builds the production files into `dist/`.
 
+A chat can be saved with the buttons above it: **Download as Markdown** writes a `.md` file, and
+**Save as PDF** opens the print dialog with a clean page of the chat. Both keep every question and
+answer, and each answer's numbered sources with the file, the page and a short passage.
+
 ### Known limits
 
 - Files over 100 MB use multipart upload, which the UI does not support yet.
@@ -522,6 +526,7 @@ Each repository runs its own checks on GitHub Actions for every pull request and
 | Each service, separate job | OWASP dependency scan. It fails on a known vulnerability scored 7 or higher, and also runs every Monday |
 | Each service, optional | Sonar analysis, when the repository has a `SONAR_TOKEN` secret and a `SONAR_HOST_URL` variable |
 | This one | UI lint, type check and build, the UI image, `docker compose config`, and a check that every submodule is checked out |
+| This one, separate workflow | Answer quality: starts the platform, asks the questions in `eval/` and fails when retrieval drops below `eval/baseline.json`. Runs on pull requests and pushes to `main` (see [Answer quality](#answer-quality)) |
 
 Repository settings that the services' CI reads, all optional:
 
