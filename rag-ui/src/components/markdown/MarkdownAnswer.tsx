@@ -10,8 +10,8 @@ function textOf(nodes: ElementContent[]): string {
 }
 
 function languageOf(code: Element) {
-  const classes = code.properties?.className;
-  const names = Array.isArray(classes) ? classes.map(String) : typeof classes === "string" ? classes.split(" ") : [];
+  const classes: unknown = code.properties?.className;
+  const names: string[] = Array.isArray(classes) ? classes.map(String) : typeof classes === "string" ? classes.split(" ") : [];
   return names.find((name) => name.startsWith("language-"))?.slice("language-".length);
 }
 
