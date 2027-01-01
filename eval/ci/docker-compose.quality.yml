@@ -1,0 +1,32 @@
+# Used with docker-compose.yml by the Answer quality workflow (.github/workflows/answer-quality.yml):
+#
+#   docker compose -f docker-compose.yml -f eval/ci/docker-compose.quality.yml up -d --build \
+#     rag-upload-service rag-query-service
+#
+# Sign-in is off, so the auth service is not started; set SECURITY_JWT_ENABLED=false as well.
+# Services call each other without a token when no client secret is set. The answer model is
+# a small one (LLM_MODEL), since the workflow gates on retrieval, not on answer wording.
+services:
+  opensearch:
+    environment:
+      OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
+
+  rag-upload-service:
+    depends_on: !override
+      opensearch:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+    environment:
+      AUTH_CLIENT_SECRET: ""
+
+  rag-document-processing-service:
+    depends_on: !override
+      document-processing-db:
+        condition: service_healthy
+      localstack:
+        condition: service_healthy
+
+  rag-embedding-service:
+    environment:
+      AUTH_CLIENT_SECRET: ""

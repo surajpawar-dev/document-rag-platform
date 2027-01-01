@@ -1,0 +1,13 @@
+{
+  "tolerance": {
+    "retrieval_hit_rate_pct": 5,
+    "retrieval_mrr": 0.05,
+    "answer_accuracy_pct": 10,
+    "refusal_accuracy_pct": 25
+  },
+  "scores": {
+    "retrieval_hit_rate_pct": 100.0,
+    "retrieval_mrr": 1.0
+  },
+  "updated": "2027-01-01"
+}

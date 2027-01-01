@@ -1,0 +1,23 @@
+Northwind Supplies - Tax Invoice
+
+Invoice number: INV-3122
+Invoice date: 28 November 2026
+Due date: 12 January 2027
+Payment terms: Net 45
+
+Billed to: Saffron Retail LLP, 41 MG Road, Indore, Madhya Pradesh
+Supplied by: Northwind Supplies, 8 Harbour Road, Pune, Maharashtra
+
+Items
+1. Receipt printers, model RP-12, 30 units at INR 6,200 each: INR 186,000
+2. Cash drawers, model CD-3, 30 units at INR 3,100 each: INR 93,000
+3. Installation at 6 stores: INR 21,000
+
+Subtotal: INR 300,000
+GST at 18 percent: INR 54,000
+Total amount due: INR 354,000
+
+Late payment: invoices not paid by the due date attract a late fee of 2 percent per month on
+the unpaid amount.
+Delivery: goods were delivered to the Indore distribution centre on 26 November 2026.
+Questions about this invoice go to accounts@northwind.example, quoting INV-3122.

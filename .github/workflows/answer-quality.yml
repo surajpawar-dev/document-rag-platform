@@ -1,0 +1,82 @@
+name: Answer quality
+
+# Starts the platform, uploads the test documents in eval/documents, asks every question in
+# eval/questions.jsonl and fails when search finds the right passage less often, or ranks it
+# lower, than the scores saved in eval/baseline.json allow. See eval/README.md.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  SECURITY_JWT_ENABLED: "false"
+  # A small answer model keeps the run short. Only retrieval fails the run, and retrieval does
+  # not depend on this model.
+  LLM_MODEL: qwen2.5:0.5b
+  COMPOSE_FILES: -f docker-compose.yml -f eval/ci/docker-compose.quality.yml
+
+jobs:
+  retrieval:
+    name: Search quality against the baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The auth service is not needed with sign-in off, so a private one is simply skipped.
+      - name: Fetch the services
+        run: |
+          for dir in rag-upload-service rag-document-processing-service rag-embedding-service rag-query-service; do
+            git submodule update --init --depth 1 -- "$dir"
+          done
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check the scoring rules
+        run: python -m unittest discover -s eval
+
+      - name: Start the platform
+        run: docker compose $COMPOSE_FILES up -d --build rag-upload-service rag-query-service
+
+      - name: Wait until the services are ready
+        run: |
+          for port in 8080 8083; do
+            for attempt in $(seq 1 120); do
+              if curl -fs "http://localhost:$port/actuator/health/readiness" >/dev/null; then
+                echo "Port $port is ready"
+                continue 2
+              fi
+              sleep 10
+            done
+            echo "::error::The service on port $port did not become ready"
+            exit 1
+          done
+
+      - name: Ask the questions and compare with the baseline
+        run: >-
+          python eval/run_eval.py --upload --wait 600 --timeout 300
+          --gate retrieval --top-k 3 --baseline eval/baseline.json
+
+      - name: Show the service logs
+        if: failure()
+        run: docker compose $COMPOSE_FILES logs --no-color --tail 200
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: answer-quality-report
+          path: eval/reports/
+          if-no-files-found: ignore

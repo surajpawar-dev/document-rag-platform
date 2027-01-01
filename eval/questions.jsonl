@@ -22,3 +22,7 @@
 {"id": "none-bank", "category": "unanswerable", "question": "Which bank account number should invoice INV-3107 be paid into?"}
 {"id": "none-price", "category": "unanswerable", "question": "What is the retail price of the Atlas X2 router?"}
 {"id": "none-weather", "category": "unanswerable", "question": "What was the weather in Jaipur on 3 October 2026?"}
+{"id": "inv2-total", "category": "numeric", "question": "What is the total amount due on invoice INV-3122?", "document": "northwind-invoice-inv-3122.pdf", "evidence": "Total amount due: INR 354,000", "facts": ["354000"]}
+{"id": "inv2-customer", "category": "lookup", "question": "Which company was invoice INV-3122 billed to?", "document": "northwind-invoice-inv-3122.pdf", "evidence": "Billed to: Saffron Retail LLP", "facts": ["saffron retail"]}
+{"id": "travel-hotel", "category": "numeric", "question": "How much is reimbursed per hotel night in a metro city under the Orbitly travel policy?", "document": "orbitly-travel-policy.pdf", "evidence": "up to INR 7,000 per night in metro cities", "facts": ["7000"]}
+{"id": "travel-claims", "category": "lookup", "question": "Within how many days of returning must an Orbitly travel expense claim be submitted?", "document": "orbitly-travel-policy.pdf", "evidence": "submitted in PeopleDesk within 30 days of returning", "facts": [["30 days", "thirty days"]]}

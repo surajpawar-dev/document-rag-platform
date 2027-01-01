@@ -401,7 +401,7 @@ too. `npm run build` type-checks and builds the production files into `dist/`.
 
 ## Answer quality
 
-`eval/` holds 24 questions with known answers over four test documents, and a script that asks
+`eval/` holds 28 questions with known answers over six test documents, and a script that asks
 them through the query service and reports answer accuracy, retrieval hit rate, how often it
 says "not enough information" when it should, and latency:
 
@@ -412,6 +412,10 @@ python3 eval/run_eval.py              # later runs
 
 It needs only Python 3.10+. Run it before and after changing chunking, search, the prompt or the
 model. See [eval/README.md](eval/README.md).
+
+The **Answer quality** workflow runs it on every pull request and push to `main`, and fails the
+build when search finds the right passage less often, or ranks it lower, than the scores saved
+in `eval/baseline.json` allow.
 
 ## Traces, metrics and dashboards
 
