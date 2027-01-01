@@ -1,6 +1,7 @@
 import { Menu, SquarePen } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
+import { useWatchChecks } from "../../hooks/useWatchChecks";
 import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { IconButton } from "../ui/IconButton";
 import { PageLoading } from "../ui/PageLoading";
@@ -21,6 +22,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [folded, setFolded] = useState(() => localStorage.getItem(FOLDED_KEY) === "true");
+  useWatchChecks();
 
   useEffect(() => {
     localStorage.setItem(FOLDED_KEY, String(folded));

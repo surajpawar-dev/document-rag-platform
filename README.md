@@ -298,6 +298,15 @@ answers and saved answers that used a part that changed, with the sentence each 
 a link back to the chat, so you know which questions to ask again. **Forget saved answers** drops
 the saved answers built from the old version, so the next ask is answered from the new one.
 
+### Watched questions
+
+**Watched** keeps an eye on questions for you. Type a question there, or press the eye button
+under any answer in a chat. Groundly answers it once, then asks it again every few minutes while
+the app is open and shortly after an upload. When a new upload changes the answer, the menu shows a
+count next to **Watched**, and the question shows first with the answer before and the answer now
+side by side, the new sources named, and each citation opening its passage. **Mark as seen** clears
+the count; **Stop watching** removes the question. **Check now** asks every watched question again.
+
 ### The Groundly mark
 
 The mark is a source dot held in citation brackets, because every answer points back to where it

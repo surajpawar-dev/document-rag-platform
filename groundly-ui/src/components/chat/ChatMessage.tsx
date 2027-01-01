@@ -1,12 +1,12 @@
-import { History } from "lucide-react";
+import { Eye, History } from "lucide-react";
+import { Link } from "react-router-dom";
 import { CiteMark } from "../brand/CiteMark";
 import { memo, useMemo, useState } from "react";
-import type { Components } from "react-markdown";
-import { type Citation, citationOfLink, groupCitations, linkCitations } from "../../lib/citations";
+import { type Citation, groupCitations } from "../../lib/citations";
 import type { ChatMessage as ChatMessageType, FeedbackRating } from "../../lib/types";
-import { MarkdownAnswer } from "../markdown/MarkdownAnswer";
 import { CopyButton } from "../ui/CopyButton";
 import { AnswerFeedback } from "./AnswerFeedback";
+import { CitedAnswer } from "./CitedAnswer";
 import { GroundingBadge } from "./GroundingBadge";
 import { SourceCitations } from "./SourceCitations";
 import { SourceViewer } from "./SourceViewer";
@@ -17,6 +17,8 @@ interface ChatMessageProps {
   onRate?: (messageId: string, rating: FeedbackRating | null, comment?: string) => Promise<void>;
   /** Given for a saved answer to a repeat question, to answer it afresh. */
   onAskAgain?: (messageId: string) => void;
+  /** Given for a finished answer, to watch its question for answers that change. */
+  onWatch?: (messageId: string) => Promise<void>;
 }
 
 function savedTime(savedAt: string) {
@@ -48,35 +50,50 @@ function UserMessage({ message }: { message: ChatMessageType }) {
   );
 }
 
-function AssistantMessage({ message, onRate, onAskAgain }: ChatMessageProps) {
+type WatchState = { kind: "idle" } | { kind: "busy" } | { kind: "watching" } | { kind: "failed"; message: string };
+
+/** Watches the question behind an answer, then says where a changed answer will show. */
+function WatchButton({ onWatch }: { onWatch: () => Promise<void> }) {
+  const [state, setState] = useState<WatchState>({ kind: "idle" });
+  const watching = state.kind === "watching";
+  const watch = async () => {
+    setState({ kind: "busy" });
+    try {
+      await onWatch();
+      setState({ kind: "watching" });
+    } catch (error) {
+      setState({ kind: "failed", message: error instanceof Error ? error.message : "Could not watch this question." });
+    }
+  };
+  return (
+    <>
+      <button
+        type="button"
+        className={`icon-button${watching ? " active" : ""}`}
+        title={watching ? "Watching this question" : "Watch this question"}
+        aria-label={watching ? "Watching this question" : "Watch this question"}
+        disabled={state.kind === "busy" || watching}
+        onClick={() => void watch()}
+      >
+        <Eye size={15} aria-hidden="true" />
+      </button>
+      {watching ? (
+        <span className="message-action-note" role="status">
+          Watching. If a new upload changes this answer, it shows in <Link to="/watched">Watched</Link>.
+        </span>
+      ) : null}
+      {state.kind === "failed" ? (
+        <span className="message-action-note error" role="alert">
+          {state.message}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function AssistantMessage({ message, onRate, onAskAgain, onWatch }: ChatMessageProps) {
   const [opened, setOpened] = useState<Citation | null>(null);
   const citations = useMemo(() => groupCitations(message.sources ?? []), [message.sources]);
-  const linked = useMemo(
-    () => (citations.length ? linkCitations(message.content, new Set(citations.map((citation) => citation.number))) : message.content),
-    [citations, message.content]
-  );
-  const components = useMemo<Components>(
-    () => ({
-      a: ({ href, children }) => {
-        const number = citationOfLink(href);
-        const citation = number === undefined ? undefined : citations.find((candidate) => candidate.number === number);
-        if (citation) {
-          return (
-            <button type="button" className="cite-marker" title={`${citation.fileName}${citation.page === undefined ? "" : `, page ${citation.page}`}`} onClick={() => setOpened(citation)}>
-              {citation.number}
-            </button>
-          );
-        }
-        return (
-          <a href={href} target="_blank" rel="noreferrer noopener">
-            {children}
-          </a>
-        );
-      }
-    }),
-    [citations]
-  );
-
   const finished = !message.isStreaming && Boolean(message.content) && !message.error;
   return (
     <article className="message assistant">
@@ -86,7 +103,7 @@ function AssistantMessage({ message, onRate, onAskAgain }: ChatMessageProps) {
       <div className="message-content">
         {message.error ? <div className="error-box">{message.error}</div> : null}
         {message.isStreaming && !message.content ? <Thinking /> : null}
-        {message.content ? <MarkdownAnswer content={linked} components={components} streaming={message.isStreaming} /> : null}
+        {message.content ? <CitedAnswer content={message.content} citations={citations} onOpen={setOpened} streaming={message.isStreaming} /> : null}
         {message.savedAt && !message.isStreaming ? (
           <div className="saved-answer-note">
             <History size={14} aria-hidden="true" />
@@ -103,6 +120,7 @@ function AssistantMessage({ message, onRate, onAskAgain }: ChatMessageProps) {
         {finished ? (
           <div className="message-actions">
             <CopyButton text={message.content} label="Copy answer" />
+            {onWatch ? <WatchButton onWatch={() => onWatch(message.id)} /> : null}
             {onRate ? <AnswerFeedback rating={message.feedback} onRate={(rating, comment) => onRate(message.id, rating, comment)} /> : null}
           </div>
         ) : null}

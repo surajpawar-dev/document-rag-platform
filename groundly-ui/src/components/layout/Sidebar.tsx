@@ -1,4 +1,4 @@
-import { Database, FileText, GitCompareArrows, LogOut, MessagesSquare, Moon, PanelLeftClose, Settings, ShieldCheck, SquarePen, Sun } from "lucide-react";
+import { Database, Eye, FileText, GitCompareArrows, LogOut, MessagesSquare, Moon, PanelLeftClose, Settings, ShieldCheck, SquarePen, Sun } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CiteMark } from "../brand/CiteMark";
 import { markSizeFor } from "../brand/brandSize";
@@ -9,6 +9,7 @@ import { useTheme } from "../../hooks/useTheme";
 import { useServerList } from "../../lib/changes";
 import { groupChatsByDay } from "../../lib/chatGroups";
 import { listConversations } from "../../lib/conversationsApi";
+import { listWatches } from "../../lib/watchesApi";
 import { IconButton } from "../ui/IconButton";
 import { ChatSearchBox, ChatSearchResults } from "./ChatSearch";
 
@@ -21,6 +22,7 @@ const RECENT_CHATS = 40;
 const pages = [
   { to: "/check", label: "Check claims", icon: ShieldCheck },
   { to: "/conflicts", label: "Conflicts", icon: GitCompareArrows },
+  { to: "/watched", label: "Watched", icon: Eye },
   { to: "/documents", label: "Documents", icon: FileText },
   { to: "/collections", label: "Collections", icon: Database },
   { to: "/settings", label: "Settings", icon: Settings }
@@ -42,6 +44,7 @@ export function Sidebar({ onClose }: SidebarProps) {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const chats = useServerList("conversations", listConversations).items;
+  const changedAnswers = useServerList("watches", listWatches).items.filter((watch) => watch.changed).length;
   const groups = useMemo(() => groupChatsByDay(chats.slice(0, RECENT_CHATS)), [chats]);
   const openChat = pathname === "/chat" ? new URLSearchParams(search).get("session") : null;
   const [words, setWords] = useState("");
@@ -89,6 +92,11 @@ export function Sidebar({ onClose }: SidebarProps) {
           <NavLink key={to} to={to} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
             <Icon size={17} aria-hidden="true" />
             <span className="nav-label">{label}</span>
+            {to === "/watched" && changedAnswers ? (
+              <span className="nav-count" aria-label={`${changedAnswers} changed`}>
+                {changedAnswers}
+              </span>
+            ) : null}
           </NavLink>
         ))}
       </nav>

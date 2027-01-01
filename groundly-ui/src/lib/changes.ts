@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 
 /** What changed on the server, so every screen showing it can load it again. */
-export type ChangeKind = "documents" | "collections" | "conversations";
+export type ChangeKind = "documents" | "collections" | "conversations" | "watches";
 
-const changeEvent = "groundly:changed";
+export const changeEvent = "groundly:changed";
 
 export function notifyChanged(kind: ChangeKind) {
   window.dispatchEvent(new CustomEvent<ChangeKind>(changeEvent, { detail: kind }));

@@ -18,6 +18,7 @@ import { listDocuments } from "../lib/documentsApi";
 import { createId } from "../lib/http";
 import { streamQuery } from "../lib/queryApi";
 import type { ChatMessage as ChatMessageType, FeedbackRating, SearchScope } from "../lib/types";
+import { watchQuestion } from "../lib/watchesApi";
 
 export function ChatPage() {
   const [params, setParams] = useSearchParams();
@@ -195,6 +196,24 @@ export function ChatPage() {
     if (question) void sendRef.current(question.content, true);
   }, []);
 
+  const scopeRef = useRef(scope);
+  scopeRef.current = scope;
+  const collectionsRef = useRef(collections);
+  collectionsRef.current = collections;
+  const watch = useCallback(async (answerId: string) => {
+    const current = messagesRef.current;
+    const index = current.findIndex((message) => message.id === answerId);
+    const question = current.slice(0, index).reverse().find((message) => message.role === "user");
+    if (!question) throw new Error("Could not find the question for this answer.");
+    const { mode, documentIds, collectionId } = scopeRef.current;
+    if (mode === "COLLECTION") {
+      const ids = collectionsRef.current.find((item) => item.id === collectionId)?.documentIds ?? [];
+      await watchQuestion(question.content, "SPECIFIC", ids);
+    } else {
+      await watchQuestion(question.content, mode, mode === "SPECIFIC" ? documentIds : []);
+    }
+  }, []);
+
   const stopStreaming = () => {
     abortRef.current?.abort();
     setIsStreaming(false);
@@ -285,6 +304,7 @@ export function ChatPage() {
                   message={message}
                   onRate={sessionId && message.saved ? rate : undefined}
                   onAskAgain={message.savedAt && !isStreaming ? askAgain : undefined}
+                  onWatch={message.role === "assistant" && !message.error && !message.isStreaming ? watch : undefined}
                 />
               ))}
             </div>

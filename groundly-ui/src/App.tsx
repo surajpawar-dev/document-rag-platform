@@ -14,6 +14,7 @@ const DocumentsPage = lazy(() => import("./pages/DocumentsPage").then((module) =
 const GoogleCallbackPage = lazy(() => import("./pages/GoogleCallbackPage").then((module) => ({ default: module.GoogleCallbackPage })));
 const LoginPage = lazy(() => import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })));
 const SharedChatPage = lazy(() => import("./pages/SharedChatPage").then((module) => ({ default: module.SharedChatPage })));
+const WatchesPage = lazy(() => import("./pages/WatchesPage").then((module) => ({ default: module.WatchesPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((module) => ({ default: module.SettingsPage })));
 
 export default function App() {
@@ -37,6 +38,7 @@ export default function App() {
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/documents/:id/changes" element={<ChangesPage />} />
           <Route path="/collections" element={<CollectionsPage />} />
+          <Route path="/watched" element={<WatchesPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/chat" replace />} />
         </Route>
