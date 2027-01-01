@@ -1,13 +1,14 @@
-import { Eye, FileText, RefreshCw, Trash2, X } from "lucide-react";
+import { Eye, FilePlus2, FileText, RefreshCw, Trash2, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { DocumentUpload } from "../components/documents/DocumentUpload";
+import { VersionHistory } from "../components/documents/VersionHistory";
 import { IconButton } from "../components/ui/IconButton";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { notifyChanged, useServerList } from "../lib/changes";
 import { watchDocumentProgress, type DocumentProgress } from "../lib/documentEvents";
-import { deleteDocument, getDocument, getDocumentChunks, listDocuments, reprocessDocument } from "../lib/documentsApi";
+import { addVersion, deleteDocument, getDocument, getDocumentChunks, listDocuments, reprocessDocument } from "../lib/documentsApi";
 import { uploadDocument } from "../lib/uploadApi";
 import { formatBytes } from "../lib/format";
 import type { ChunkRecord, DocumentRecord } from "../lib/types";
@@ -20,6 +21,10 @@ export function DocumentsPage() {
   const [selected, setSelected] = useState<DocumentRecord | null>(null);
   const [chunks, setChunks] = useState<ChunkRecord[] | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [replacing, setReplacing] = useState<{ id: string; share: number } | null>(null);
+  const versionInput = useRef<HTMLInputElement>(null);
+  const versionOf = useRef<DocumentRecord | null>(null);
   const indexedCount = useMemo(() => documents.filter((document) => document.processingStatus === "INDEXED").length, [documents]);
 
   const replace = (next: DocumentRecord) => {
@@ -77,6 +82,39 @@ export function DocumentsPage() {
     notifyChanged("documents");
   };
 
+  const chooseNewVersion = (document: DocumentRecord) => {
+    versionOf.current = document;
+    versionInput.current?.click();
+  };
+
+  /** Uploads a file as the newest version of a document. The old version answers until the new one is ready. */
+  const uploadNewVersion = async (file: File) => {
+    const document = versionOf.current;
+    if (!document) return;
+    setError("");
+    setNotice("");
+    setReplacing({ id: document.id, share: 0 });
+    try {
+      const metadata = await uploadDocument(file, document.title || document.fileName, user?.email ?? "ui-user", (share) =>
+        setReplacing({ id: document.id, share })
+      );
+      const versions = await addVersion(document.id, metadata.fileId);
+      const newest = versions[0];
+      setNotice(
+        `Version ${newest?.versionNumber ?? 2} of ${document.title || document.fileName} is being processed. Answers use the earlier version until it is ready.`
+      );
+      // The earlier version leaves the list, so it must not linger as a just-uploaded row.
+      setPending((current) => current.filter((item) => item.id !== document.id));
+      if (selected?.id === document.id && newest) setSelected(null);
+      notifyChanged("documents");
+      notifyChanged("collections");
+    } catch (versionError) {
+      setError(versionError instanceof Error ? versionError.message : "The new version could not be added.");
+    } finally {
+      setReplacing(null);
+    }
+  };
+
   const viewDocument = async (document: DocumentRecord) => {
     setError("");
     setSelected(document);
@@ -89,7 +127,8 @@ export function DocumentsPage() {
         processingStatus: detail.processingStatus,
         chunkCount: detail.chunkCount,
         failureReason: detail.failureReason,
-        language: detail.language
+        language: detail.language,
+        versionNumber: detail.versionNumber
       };
       setSelected(nextDocument);
       replace(nextDocument);
@@ -128,6 +167,24 @@ export function DocumentsPage() {
     <div className="page-stack">
       <PageHeader title="Documents" description={documents.length ? `${documents.length} uploaded, ${indexedCount} ready to search` : "Upload files to search them in chat."} />
       {error || loadError ? <div className="error-box">{error || loadError}</div> : null}
+      {notice ? (
+        <div className="notice-box" role="status">
+          <span>{notice}</span>
+          <IconButton label="Dismiss" onClick={() => setNotice("")}>
+            <X size={14} />
+          </IconButton>
+        </div>
+      ) : null}
+      <input
+        ref={versionInput}
+        type="file"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
+          if (file) void uploadNewVersion(file);
+        }}
+      />
       <DocumentUpload onUpload={upload} />
 
       <section className="table-panel">
@@ -153,8 +210,11 @@ export function DocumentsPage() {
                           <FileText size={16} />
                         </span>
                         <span className="file-text">
-                          <strong title={name}>{name}</strong>
-                          <span>{detailsOf(document)}</span>
+                          <strong title={name}>
+                            {name}
+                            {document.versionNumber && document.versionNumber > 1 ? <span className="version-chip">v{document.versionNumber}</span> : null}
+                          </strong>
+                          <span>{replacing?.id === document.id ? `Uploading new version… ${Math.round(replacing.share * 100)}%` : detailsOf(document)}</span>
                         </span>
                       </div>
                     </td>
@@ -164,6 +224,7 @@ export function DocumentsPage() {
                     <td>
                       <div className="row-actions">
                         <IconButton label={`View ${name}`} onClick={() => void viewDocument(document)}><Eye size={16} /></IconButton>
+                        <IconButton label={`Upload a new version of ${name}`} disabled={Boolean(replacing)} onClick={() => chooseNewVersion(document)}><FilePlus2 size={16} /></IconButton>
                         <IconButton label={`Re-index ${name}`} onClick={() => void reindex(document)}><RefreshCw size={16} /></IconButton>
                         <IconButton label={`Delete ${name}`} className="danger" onClick={() => void remove(document)}><Trash2 size={16} /></IconButton>
                       </div>
@@ -192,6 +253,7 @@ export function DocumentsPage() {
             </IconButton>
           </header>
           {selected.failureReason ? <div className="error-box">{selected.failureReason}</div> : null}
+          <VersionHistory documentId={selected.id} refreshKey={`${selected.processingStatus}-${selected.versionNumber ?? 1}`} />
           {chunks === null ? (
             <div className="skeleton-stack" aria-label="Loading parts">
               <span className="skeleton" />

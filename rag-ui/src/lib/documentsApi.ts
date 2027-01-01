@@ -2,7 +2,7 @@ import { apiConfig } from "./config";
 import { authFetch } from "./auth";
 import { ApiError, requestJson } from "./http";
 import { readProblem } from "./problem";
-import type { ChunkRecord, DocumentRecord, DocumentResponse, DocumentStatusResponse, Page } from "./types";
+import type { ChunkRecord, DocumentRecord, DocumentResponse, DocumentStatusResponse, DocumentVersion, Page } from "./types";
 
 /** The most the service returns in one page. */
 const largestPage = 100;
@@ -81,6 +81,37 @@ export function toRecord(document: DocumentResponse): DocumentRecord {
     s3Key: document.sourceKey,
     language: document.language,
     chunkCount: document.chunkCount,
-    failureReason: document.failureReason
+    failureReason: document.failureReason,
+    versionNumber: document.versionNumber
   };
+}
+
+/** Every version of a document, newest first. */
+export function listVersions(documentId: string) {
+  return requestJson<DocumentVersion[]>(`${apiConfig.documentsBase}/documents/${documentId}/versions`);
+}
+
+/** How long to wait between tries while a new upload reaches the processing service. */
+const uploadArrivalPauseMs = 700;
+/** Gives up after about twenty seconds. */
+const uploadArrivalTries = 30;
+
+/**
+ * Makes a new upload the newest version of a document. The upload reaches the processing service a moment after
+ * it finishes, so a "not found" is tried again for a short while.
+ */
+export async function addVersion(documentId: string, uploadedId: string, signal?: AbortSignal) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await requestJson<DocumentVersion[]>(`${apiConfig.documentsBase}/documents/${documentId}/versions`, {
+        method: "POST",
+        body: JSON.stringify({ documentId: uploadedId }),
+        signal
+      });
+    } catch (error) {
+      const arriving = error instanceof ApiError && error.status === 404 && attempt < uploadArrivalTries;
+      if (!arriving || signal?.aborted) throw error;
+      await new Promise((resolve) => window.setTimeout(resolve, uploadArrivalPauseMs));
+    }
+  }
 }

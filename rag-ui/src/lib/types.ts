@@ -116,6 +116,7 @@ export interface DocumentRecord {
   failureReason?: string;
   /** How far processing has got, from 0 to 100, while live progress is on. */
   progress?: number;
+  versionNumber?: number;
 }
 
 export interface CollectionRecord {
@@ -180,6 +181,22 @@ export interface DocumentResponse {
   updatedAt: string;
   version: number;
   ownerId?: string;
+  /** 1 for a first upload, then 2, 3 and so on for each new version. */
+  versionNumber?: number;
+}
+
+/** One version of a document, as the version history lists it. */
+export interface DocumentVersion {
+  id: string;
+  versionNumber: number;
+  fileName: string;
+  processingStatus: string;
+  /** Whether answers come from this version now. */
+  current: boolean;
+  pageCount?: number;
+  sizeBytes?: number;
+  createdAt: string;
+  supersededAt?: string;
 }
 
 export interface DocumentStatusResponse {
