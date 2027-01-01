@@ -1,6 +1,6 @@
 import { apiConfig } from "./config";
 import { requestJson } from "./http";
-import type { ChatSession, ConversationSummary, FeedbackRating, Page, SourceChunk } from "./types";
+import type { ChatSession, ConversationSearchHit, ConversationSummary, FeedbackRating, Page, SourceChunk } from "./types";
 
 const conversationsUrl = `${apiConfig.queryBase}/api/v1/conversations`;
 
@@ -20,6 +20,12 @@ interface ConversationDetail extends ConversationSummary {
 export async function listConversations(): Promise<ConversationSummary[]> {
   const page = await requestJson<Page<ConversationSummary>>(`${conversationsUrl}?page=0&size=50`);
   return page.content;
+}
+
+/** Chats whose title or messages contain the words, newest activity first. */
+export function searchConversations(words: string, signal?: AbortSignal) {
+  const query = new URLSearchParams({ q: words, limit: "20" });
+  return requestJson<ConversationSearchHit[]>(`${conversationsUrl}/search?${query}`, { signal });
 }
 
 export function createConversation(title?: string) {

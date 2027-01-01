@@ -77,6 +77,15 @@ export interface ConversationSummary {
   updatedAt: string;
 }
 
+/** A saved chat that matches a search, with the matching part of its newest matching message. */
+export interface ConversationSearchHit {
+  id: string;
+  title: string;
+  updatedAt: string;
+  snippet: string | null;
+  role: "user" | "assistant" | null;
+}
+
 export interface ChatSession extends ConversationSummary {
   messages: ChatMessage[];
 }

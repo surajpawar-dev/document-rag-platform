@@ -1,5 +1,5 @@
 import { Database, FileText, LogOut, MessagesSquare, Moon, PanelLeftClose, Settings, Sparkles, SquarePen, Sun } from "lucide-react";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { useTheme } from "../../hooks/useTheme";
@@ -7,6 +7,7 @@ import { useServerList } from "../../lib/changes";
 import { groupChatsByDay } from "../../lib/chatGroups";
 import { listConversations } from "../../lib/conversationsApi";
 import { IconButton } from "../ui/IconButton";
+import { ChatSearchBox, ChatSearchResults } from "./ChatSearch";
 
 /** How many recent chats the list shows. */
 const RECENT_CHATS = 40;
@@ -35,6 +36,21 @@ export function Sidebar({ onClose }: SidebarProps) {
   const chats = useServerList("conversations", listConversations).items;
   const groups = useMemo(() => groupChatsByDay(chats.slice(0, RECENT_CHATS)), [chats]);
   const openChat = pathname === "/chat" ? new URLSearchParams(search).get("session") : null;
+  const [words, setWords] = useState("");
+  const searchBox = useRef<HTMLInputElement>(null);
+
+  // Ctrl+K or Cmd+K jumps to the chat search from anywhere.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchBox.current?.focus();
+        searchBox.current?.select();
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <aside className="sidebar" id="app-sidebar" aria-label="Main menu">
@@ -67,8 +83,12 @@ export function Sidebar({ onClose }: SidebarProps) {
         ))}
       </nav>
 
-      <div className="sidebar-history" aria-label="Recent chats">
-        {groups.length ? (
+      <ChatSearchBox ref={searchBox} words={words} onWordsChange={setWords} />
+
+      <div className="sidebar-history" aria-label={words ? "Chat search results" : "Recent chats"}>
+        {words ? (
+          <ChatSearchResults words={words} openChat={openChat} />
+        ) : groups.length ? (
           groups.map((group) => (
             <section className="history-group" key={group.label}>
               <h2 className="section-label">{group.label}</h2>
