@@ -1,4 +1,5 @@
-import { History, Sparkles } from "lucide-react";
+import { History } from "lucide-react";
+import { CiteMark } from "../brand/CiteMark";
 import { memo, useMemo, useState } from "react";
 import type { Components } from "react-markdown";
 import { type Citation, citationOfLink, groupCitations, linkCitations } from "../../lib/citations";
@@ -23,13 +24,12 @@ function savedTime(savedAt: string) {
   return sameDay ? when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : when.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
 }
 
-/** Three dots that pulse while the answer has not started yet. */
+/** Shown until the first words of the answer arrive. On phones, where there is no avatar, the mark plays here. */
 function Thinking() {
   return (
-    <div className="thinking" role="status" aria-label="Thinking">
-      <span />
-      <span />
-      <span />
+    <div className="thinking" role="status">
+      <CiteMark size={22} thinking className="thinking-mark" />
+      <span className="thinking-label">Finding the answer</span>
     </div>
   );
 }
@@ -80,7 +80,7 @@ function AssistantMessage({ message, onRate, onAskAgain }: ChatMessageProps) {
   return (
     <article className="message assistant">
       <div className="message-avatar" aria-hidden="true">
-        <Sparkles size={15} />
+        <CiteMark size={28} thinking={Boolean(message.isStreaming && !message.content)} />
       </div>
       <div className="message-content">
         {message.error ? <div className="error-box">{message.error}</div> : null}

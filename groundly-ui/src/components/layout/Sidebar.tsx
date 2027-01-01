@@ -1,5 +1,6 @@
-import { Database, FileText, LogOut, MessagesSquare, Moon, PanelLeftClose, Settings, Sparkles, SquarePen, Sun } from "lucide-react";
+import { Database, FileText, LogOut, MessagesSquare, Moon, PanelLeftClose, Settings, SquarePen, Sun } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { CiteMark } from "../brand/CiteMark";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { useTheme } from "../../hooks/useTheme";
@@ -57,7 +58,7 @@ export function Sidebar({ onClose }: SidebarProps) {
       <div className="sidebar-top">
         <Link to="/chat" className="brand" aria-label="Groundly, new chat">
           <span className="brand-mark" aria-hidden="true">
-            <Sparkles size={16} />
+            <CiteMark size={26} />
           </span>
           <span className="brand-name">Groundly</span>
         </Link>

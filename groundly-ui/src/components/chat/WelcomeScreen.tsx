@@ -1,4 +1,5 @@
-import { FileSearch, ListChecks, ShieldCheck, Sparkles } from "lucide-react";
+import { FileSearch, ListChecks, ShieldCheck } from "lucide-react";
+import { CiteMark } from "../brand/CiteMark";
 
 const prompts = [
   { icon: ListChecks, title: "Summarise my documents", prompt: "Summarize the indexed documents for onboarding a new team member." },
@@ -10,7 +11,7 @@ export function WelcomeHeading({ name }: { name?: string }) {
   return (
     <div className="welcome">
       <div className="welcome-mark" aria-hidden="true">
-        <Sparkles size={22} />
+        <CiteMark size={56} />
       </div>
       <h2>{name ? `What can I find for you, ${name}?` : "What can I find for you?"}</h2>
       <p>Ask about your documents, a collection, or anything else. Answers link to their sources.</p>

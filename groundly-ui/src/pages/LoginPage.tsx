@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react";
+import { CiteMark } from "../components/brand/CiteMark";
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -59,7 +59,7 @@ export function LoginPage() {
       <form className="auth-card glass-panel" onSubmit={submit}>
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            <Sparkles size={16} />
+            <CiteMark size={30} />
           </span>
           <span className="brand-name">Groundly</span>
         </div>
