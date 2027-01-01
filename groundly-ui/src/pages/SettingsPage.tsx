@@ -1,6 +1,7 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { ApiKeysCard } from "../components/settings/ApiKeysCard";
+import { SharedLinksCard } from "../components/settings/SharedLinksCard";
 import { UsageCard } from "../components/settings/UsageCard";
 import { VoiceCard } from "../components/settings/VoiceCard";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -58,6 +59,11 @@ export function SettingsPage() {
       <section className="settings-section">
         <h2>Usage</h2>
         <UsageCard />
+      </section>
+
+      <section className="settings-section">
+        <h2>Shared links</h2>
+        <SharedLinksCard />
       </section>
 
       {user ? (

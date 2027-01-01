@@ -8,6 +8,8 @@ export interface Citation {
   page?: number;
   passages: SourceChunk[];
   bestScore: number;
+  /** From a shared chat: only the quoted passages are available, not the file. */
+  shared?: boolean;
 }
 
 const citationLink = "#cite-";
@@ -61,7 +63,8 @@ export function groupCitations(sources: SourceChunk[]): Citation[] {
         fileName: fileNameOf(source),
         page: pageOf(source),
         passages: [source],
-        bestScore: source.score
+        bestScore: source.score,
+        shared: source.metadata?.shared === true
       });
     }
   }

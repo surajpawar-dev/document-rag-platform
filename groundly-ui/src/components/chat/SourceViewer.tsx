@@ -34,7 +34,7 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
   }, [onClose]);
 
   useEffect(() => {
-    if (citation.page === undefined) {
+    if (citation.page === undefined || citation.shared) {
       return;
     }
     let current = true;
@@ -52,7 +52,7 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
     return () => {
       current = false;
     };
-  }, [citation.documentId, citation.page]);
+  }, [citation.documentId, citation.page, citation.shared]);
 
   useEffect(() => () => {
     if (file) {
@@ -122,7 +122,7 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
           )
         ) : (
           <div className="viewer-text">
-            {citation.page !== undefined && pageChunks === null ? <p className="viewer-note">Loading the page...</p> : null}
+            {citation.page !== undefined && pageChunks === null && !citation.shared ? <p className="viewer-note">Loading the page...</p> : null}
             {text.map((part) =>
               part.cited ? (
                 <p key={part.id}>
@@ -137,7 +137,9 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
 
         <footer className="viewer-footer">
           {fileError ? <span className="error-text">{fileError}</span> : null}
-          {file ? (
+          {citation.shared ? (
+            <span className="viewer-note">Only the quoted passage is shared. The file stays with its owner.</span>
+          ) : file ? (
             <button type="button" className="secondary-button" onClick={() => setFile(null)}>
               Show the cited text
             </button>

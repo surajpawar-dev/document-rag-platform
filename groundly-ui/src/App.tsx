@@ -10,6 +10,7 @@ const CollectionsPage = lazy(() => import("./pages/CollectionsPage").then((modul
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage").then((module) => ({ default: module.DocumentsPage })));
 const GoogleCallbackPage = lazy(() => import("./pages/GoogleCallbackPage").then((module) => ({ default: module.GoogleCallbackPage })));
 const LoginPage = lazy(() => import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })));
+const SharedChatPage = lazy(() => import("./pages/SharedChatPage").then((module) => ({ default: module.SharedChatPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((module) => ({ default: module.SettingsPage })));
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/login/google" element={<GoogleCallbackPage />} />
+        <Route path="/share/:token" element={<SharedChatPage />} />
         <Route
           element={
             <RequireAuth>

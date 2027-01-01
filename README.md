@@ -248,6 +248,15 @@ can, otherwise the server), always in the browser, or always on the server. The 
 hidden when neither can do it. `TRANSCRIPTION_API_KEY`, `TRANSCRIPTION_MAX_AUDIO_SIZE` (default
 10MB) and `TRANSCRIPTION_MAX_SECONDS` (default 120) are optional.
 
+### Sharing a chat
+
+The Share button at the top of a chat makes a read-only link to it. Visitors see the questions,
+the answers and the quoted passages with their file names; the files themselves, the owner's name
+and email stay private. Pick who can open it: anyone with the link, or signed-in people only. The
+link shows the chat as it was when shared; newer messages stay private until "Update link" is
+pressed. A visitor who is signed in can press "Continue this chat" to get their own copy and keep
+asking. Settings, Shared links lists every link with a way to copy, open or stop sharing it.
+
 ### The Groundly mark
 
 The mark is a source dot held in citation brackets, because every answer points back to where it

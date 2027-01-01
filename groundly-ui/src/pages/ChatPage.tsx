@@ -1,4 +1,4 @@
-import { ArrowDown, FileDown, Printer, Trash2 } from "lucide-react";
+import { ArrowDown, FileDown, Printer, Share2, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -6,6 +6,7 @@ import { ChatComposer, type ChatComposerHandle } from "../components/chat/ChatCo
 import { ChatMessage } from "../components/chat/ChatMessage";
 import { FollowUpSuggestions } from "../components/chat/FollowUpSuggestions";
 import { ScopeSelector } from "../components/chat/ScopeSelector";
+import { ShareChatDialog } from "../components/chat/ShareChatDialog";
 import { PromptSuggestions, WelcomeHeading } from "../components/chat/WelcomeScreen";
 import { IconButton } from "../components/ui/IconButton";
 import { useDocumentTitle } from "../hooks/useDocumentTitle";
@@ -32,6 +33,7 @@ export function ChatPage() {
   const composerRef = useRef<ChatComposerHandle>(null);
   const followLatest = useRef(true);
   const [awayFromLatest, setAwayFromLatest] = useState(false);
+  const [sharing, setSharing] = useState(false);
   const { user } = useAuth();
   const documents = useServerList("documents", listDocuments).items;
   const collections = useServerList("collections", listCollections).items;
@@ -252,6 +254,10 @@ export function ChatPage() {
         <h1 className="chat-title">{title.trim() || (hasMessages ? "Chat" : "New chat")}</h1>
         {sessionId ? (
           <div className="icon-actions">
+            <button type="button" className="share-button" disabled={!canExport} onClick={() => setSharing(true)}>
+              <Share2 size={15} aria-hidden="true" />
+              <span>Share</span>
+            </button>
             <IconButton label="Download as Markdown" disabled={!canExport} onClick={downloadMarkdown}>
               <FileDown size={17} />
             </IconButton>
@@ -264,6 +270,9 @@ export function ChatPage() {
           </div>
         ) : null}
       </header>
+      {sharing && sessionId ? (
+        <ShareChatDialog conversationId={sessionId} title={title.trim() || exportChat().title} onClose={() => setSharing(false)} />
+      ) : null}
 
       {hasMessages ? (
         <>
