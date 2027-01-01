@@ -25,27 +25,27 @@ export function Sidebar() {
         </div>
       </div>
 
-      <button className="primary-action" onClick={() => navigate("/chat")}>
+      <button type="button" className="primary-action" onClick={() => navigate("/chat")}>
         <MessageSquarePlus size={18} />
         New Chat
       </button>
 
       <nav className="nav-list">
         <NavLink to="/chat">
-          <MessagesSquare size={18} />
-          Chat
+          <MessagesSquare size={18} aria-hidden="true" />
+          <span className="nav-label">Chat</span>
         </NavLink>
         <NavLink to="/documents">
-          <FileText size={18} />
-          Documents
+          <FileText size={18} aria-hidden="true" />
+          <span className="nav-label">Documents</span>
         </NavLink>
         <NavLink to="/collections">
-          <Database size={18} />
-          Collections
+          <Database size={18} aria-hidden="true" />
+          <span className="nav-label">Collections</span>
         </NavLink>
         <NavLink to="/settings">
-          <Settings size={18} />
-          Settings
+          <Settings size={18} aria-hidden="true" />
+          <span className="nav-label">Settings</span>
         </NavLink>
       </nav>
 

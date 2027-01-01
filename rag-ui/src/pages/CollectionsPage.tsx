@@ -2,6 +2,7 @@ import { FolderPlus, LogOut, Trash2, Users } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { CollectionSharing } from "../components/collections/CollectionSharing";
+import { IconButton } from "../components/ui/IconButton";
 import { PageHeader } from "../components/ui/PageHeader";
 import { notifyChanged, useServerList } from "../lib/changes";
 import { createCollection, deleteCollection, listCollections, unshareCollection } from "../lib/collectionsApi";
@@ -68,7 +69,7 @@ export function CollectionsPage() {
         <div className="form-grid">
           <input value={name} placeholder="Collection name" maxLength={120} onChange={(event) => setName(event.target.value)} />
           <input value={description} placeholder="Description" maxLength={1000} onChange={(event) => setDescription(event.target.value)} />
-          <button>
+          <button type="submit">
             <FolderPlus size={17} />
             Create
           </button>
@@ -96,9 +97,9 @@ export function CollectionsPage() {
                 <p>{collection.description || "No description"}</p>
               </div>
               <span>{collection.documentIds.length} documents</span>
-              <button title="Delete collection" onClick={() => void remove(collection.id)}>
+              <IconButton label={`Delete ${collection.name}`} onClick={() => void remove(collection.id)}>
                 <Trash2 size={16} />
-              </button>
+              </IconButton>
               <CollectionSharing collection={collection} canShare={canShare} />
             </article>
           ))
@@ -123,9 +124,9 @@ export function CollectionsPage() {
                   <p className="shared-by">Shared by {collection.ownerEmail ?? "a teammate"} · read only</p>
                 </div>
                 <span>{collection.documentIds.length} documents</span>
-                <button title="Leave this shared collection" onClick={() => void leave(collection.id)}>
+                <IconButton label={`Leave ${collection.name}`} onClick={() => void leave(collection.id)}>
                   <LogOut size={16} />
-                </button>
+                </IconButton>
               </article>
             ))}
           </div>

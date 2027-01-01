@@ -6,6 +6,7 @@ import { ChatMessage } from "../components/chat/ChatMessage";
 import { FollowUpSuggestions } from "../components/chat/FollowUpSuggestions";
 import { ScopeSelector } from "../components/chat/ScopeSelector";
 import { WelcomeScreen } from "../components/chat/WelcomeScreen";
+import { IconButton } from "../components/ui/IconButton";
 import { PageHeader } from "../components/ui/PageHeader";
 import { notifyChanged, useServerList } from "../lib/changes";
 import { chatToMarkdown, downloadText, exportableMessages, exportFileName, printHtml } from "../lib/chatExport";
@@ -26,6 +27,8 @@ export function ChatPage() {
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const startedHere = useRef<string | null>(null);
+  const threadRef = useRef<HTMLElement | null>(null);
+  const followLatest = useRef(true);
   const documents = useServerList("documents", listDocuments).items;
   const collections = useServerList("collections", listCollections).items;
 
@@ -52,6 +55,23 @@ export function ChatPage() {
       active = false;
     };
   }, [sessionId]);
+
+  // Keeps the newest message in view while an answer streams in, unless the reader has scrolled
+  // up to read something earlier.
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (!thread) return;
+    const onScroll = () => {
+      followLatest.current = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 80;
+    };
+    thread.addEventListener("scroll", onScroll, { passive: true });
+    return () => thread.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    const thread = threadRef.current;
+    if (thread && followLatest.current) thread.scrollTop = thread.scrollHeight;
+  }, [messages]);
 
   const validateScope = () => {
     if (scope.mode === "SPECIFIC" && !scope.documentIds.length) return "Select at least one document before asking.";
@@ -87,6 +107,7 @@ export function ChatPage() {
     }
 
     const answerId = createId("msg");
+    followLatest.current = true;
     setMessages((current) => [
       ...current,
       { id: createId("msg"), role: "user", content: question, createdAt: now },
@@ -171,24 +192,29 @@ export function ChatPage() {
 
   return (
     <div className="chat-page">
-      <PageHeader title="Chat" description="Grounded answers with streaming responses and source citations." />
-      {sessionId ? (
-        <div className="icon-actions">
-          <button title="Download as Markdown" aria-label="Download as Markdown" disabled={!canExport} onClick={downloadMarkdown}>
-            <FileDown size={16} />
-          </button>
-          <button title="Save as PDF" aria-label="Save as PDF" disabled={!canExport} onClick={() => void saveAsPdf()}>
-            <Printer size={16} />
-          </button>
-          <button title="Delete chat" aria-label="Delete chat" onClick={() => void removeChat()}>
-            <Trash2 size={16} />
-          </button>
-        </div>
-      ) : null}
+      <PageHeader
+        title="Chat"
+        description="Grounded answers with streaming responses and source citations."
+        actions={
+          sessionId ? (
+            <div className="icon-actions">
+              <IconButton label="Download as Markdown" disabled={!canExport} onClick={downloadMarkdown}>
+                <FileDown size={16} />
+              </IconButton>
+              <IconButton label="Save as PDF" disabled={!canExport} onClick={() => void saveAsPdf()}>
+                <Printer size={16} />
+              </IconButton>
+              <IconButton label="Delete chat" onClick={() => void removeChat()}>
+                <Trash2 size={16} />
+              </IconButton>
+            </div>
+          ) : null
+        }
+      />
       {loadError ? <div className="error-box">{loadError}</div> : null}
       <ScopeSelector scope={scope} documents={documents} collections={collections} onChange={setScope} />
 
-      <section className="chat-thread">
+      <section className="chat-thread" ref={threadRef} aria-live="polite" aria-busy={isStreaming}>
         {messages.length ? messages.map((message) => (
             <ChatMessage key={message.id} message={message} onRate={sessionId && message.saved ? rate(message.id) : undefined}
               onAskAgain={message.savedAt && !isStreaming ? () => askAgain(message.id) : undefined}

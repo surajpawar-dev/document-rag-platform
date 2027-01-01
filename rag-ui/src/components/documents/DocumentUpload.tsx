@@ -191,7 +191,7 @@ export function DocumentUpload({ onUpload }: DocumentUploadProps) {
             Clear uploaded
           </button>
         ) : null}
-        <button disabled={waiting === 0 || running}>
+        <button type="submit" disabled={waiting === 0 || running}>
           {running ? (
             "Uploading..."
           ) : failed > 0 && failed === waiting ? (

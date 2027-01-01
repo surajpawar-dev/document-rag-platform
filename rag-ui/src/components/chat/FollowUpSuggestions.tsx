@@ -8,7 +8,7 @@ export function FollowUpSuggestions({ onSelect }: { onSelect: (question: string)
   return (
     <div className="follow-ups">
       {suggestions.map((suggestion) => (
-        <button key={suggestion} onClick={() => onSelect(suggestion)}>
+        <button type="button" key={suggestion} onClick={() => onSelect(suggestion)}>
           {suggestion}
         </button>
       ))}

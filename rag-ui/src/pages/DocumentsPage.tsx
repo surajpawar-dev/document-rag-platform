@@ -2,6 +2,7 @@ import { Eye, RefreshCw, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { DocumentUpload } from "../components/documents/DocumentUpload";
+import { IconButton } from "../components/ui/IconButton";
 import { PageHeader } from "../components/ui/PageHeader";
 import { StatusBadge } from "../components/ui/StatusBadge";
 import { notifyChanged, useServerList } from "../lib/changes";
@@ -151,9 +152,9 @@ export function DocumentsPage() {
                   <td><StatusBadge status={document.processingStatus} progress={document.progress} /></td>
                   <td>{document.chunkCount ?? "-"}</td>
                   <td className="icon-actions">
-                    <button title="View" onClick={() => void viewDocument(document)}><Eye size={16} /></button>
-                    <button title="Re-index" onClick={() => void reindex(document)}><RefreshCw size={16} /></button>
-                    <button title="Delete" onClick={() => void remove(document)}><Trash2 size={16} /></button>
+                    <IconButton label={`View ${document.title || document.fileName}`} onClick={() => void viewDocument(document)}><Eye size={16} /></IconButton>
+                    <IconButton label={`Re-index ${document.title || document.fileName}`} onClick={() => void reindex(document)}><RefreshCw size={16} /></IconButton>
+                    <IconButton label={`Delete ${document.title || document.fileName}`} onClick={() => void remove(document)}><Trash2 size={16} /></IconButton>
                   </td>
                 </tr>
               ))

@@ -206,10 +206,13 @@ td span,
   min-height: calc(100vh - 28px);
 }
 
+/* A column, so a message or a button row above the chat never takes the thread's stretch. */
 .chat-page {
-  display: grid;
-  grid-template-rows: auto auto minmax(280px, 1fr) auto auto;
+  display: flex;
+  flex-direction: column;
   gap: 14px;
+  /* The thread scrolls inside the page, so the question box stays in view. */
+  height: calc(100vh - 28px);
 }
 
 .page-stack {
@@ -249,12 +252,18 @@ td span,
 }
 
 .scope-option {
-  min-height: 82px;
-  padding: 12px;
+  padding: 10px 12px;
   display: grid;
-  justify-items: start;
-  gap: 5px;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  row-gap: 2px;
+  align-items: center;
   text-align: left;
+}
+
+.scope-option svg {
+  grid-row: 1 / 3;
 }
 
 .scope-option span {
@@ -263,6 +272,9 @@ td span,
 
 .scope-option small {
   color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .picker-row {
@@ -300,6 +312,8 @@ textarea {
 }
 
 .chat-thread {
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   padding: 8px 4px 18px;
   display: flex;
@@ -361,6 +375,7 @@ textarea {
 .citations {
   margin-top: 14px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
@@ -925,12 +940,25 @@ dd {
     display: none;
   }
 
-  .scope-grid,
   .prompt-grid,
   .follow-ups,
   .upload-panel,
   .form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .scope-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  /* With the menu above it, the chat grows with its messages and the page scrolls. */
+  .chat-page {
+    height: auto;
+  }
+
+  .chat-thread {
+    min-height: 280px;
+    overflow-y: visible;
   }
 }
 
@@ -949,22 +977,33 @@ dd {
     padding: 10px;
   }
 
-  .nav-list a svg + * {
-    display: none;
+  /* Icons only on a phone; the names stay for screen readers. */
+  .nav-list a {
+    position: relative;
+  }
+
+  .nav-list a .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
   }
 
   .sidebar {
     border-radius: 16px;
   }
 
-  .brand,
-  .primary-action,
-  .sidebar-section {
+  /* Only the sidebar's; the sign-in page's button of the same class has to stay. */
+  .sidebar .brand,
+  .sidebar .primary-action,
+  .sidebar .sidebar-section {
     display: none;
   }
 
   .chat-message {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .message-avatar {
@@ -1318,4 +1357,29 @@ dd {
 .usage-reset {
   font-size: 0.85rem;
   margin-bottom: 0;
+}
+
+.page-loading {
+  padding: 48px 0;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.error-state {
+  max-width: 520px;
+  margin: 64px auto;
+  padding: 28px;
+  border-radius: 18px;
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+}
+
+.error-state h2 {
+  margin: 0;
+}
+
+.error-state p {
+  margin: 0;
+  color: var(--text-muted);
 }

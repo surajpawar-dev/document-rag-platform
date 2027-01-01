@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { Citation } from "../../lib/citations";
 import { getPageChunks, openDocumentFile } from "../../lib/documentsApi";
 import type { ChunkRecord } from "../../lib/types";
+import { IconButton } from "../ui/IconButton";
 
 interface SourceViewerProps {
   citation: Citation;
@@ -99,9 +100,9 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
             <strong>{citation.fileName}</strong>
             <span className="viewer-where">{where}</span>
           </div>
-          <button title="Close" aria-label="Close" onClick={onClose}>
+          <IconButton label="Close" onClick={onClose}>
             <X size={18} />
-          </button>
+          </IconButton>
         </header>
 
         {file ? (
@@ -137,11 +138,11 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
         <footer className="viewer-footer">
           {fileError ? <span className="error-text">{fileError}</span> : null}
           {file ? (
-            <button className="secondary-button" onClick={() => setFile(null)}>
+            <button type="button" className="secondary-button" onClick={() => setFile(null)}>
               Show the cited text
             </button>
           ) : (
-            <button className="secondary-button" disabled={loadingFile} onClick={() => void showFile()}>
+            <button type="button" className="secondary-button" disabled={loadingFile} onClick={() => void showFile()}>
               <FileText size={16} />
               {loadingFile ? "Opening..." : citation.page === undefined ? "Open the file" : `Open the file at page ${citation.page}`}
             </button>

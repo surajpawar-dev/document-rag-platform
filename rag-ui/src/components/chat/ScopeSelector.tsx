@@ -28,16 +28,17 @@ export function ScopeSelector({
 
   return (
     <section className="scope-panel glass-panel">
-      <div className="scope-grid">
+      <div className="scope-grid" role="group" aria-label="What to search">
         {modes.map((mode) => {
           const Icon = mode.icon;
           return (
-            <button
+            <button type="button"
               className={`scope-option ${scope.mode === mode.value ? "active" : ""}`}
               key={mode.value}
+              aria-pressed={scope.mode === mode.value}
               onClick={() => onChange({ ...scope, mode: mode.value })}
             >
-              <Icon size={18} />
+              <Icon size={18} aria-hidden="true" />
               <span>{mode.label}</span>
               <small>{mode.description}</small>
             </button>

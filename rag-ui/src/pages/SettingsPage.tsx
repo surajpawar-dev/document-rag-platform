@@ -16,7 +16,7 @@ export function SettingsPage() {
 
         <article className="settings-card glass-panel">
           <h2>Appearance</h2>
-          <button className="theme-toggle" onClick={toggleTheme}>
+          <button type="button" className="theme-toggle" onClick={toggleTheme}>
             {theme === "dark" ? <Moon size={18} /> : <Sun size={18} />}
             {theme === "dark" ? "Dark mode" : "Light mode"}
           </button>

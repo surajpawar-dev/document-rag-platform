@@ -10,7 +10,7 @@ export function SourceCitations({ citations, onOpen }: SourceCitationsProps) {
     <div className="citations">
       <span className="section-label">Sources</span>
       {citations.map((citation) => (
-        <button className="citation-card" key={citation.number} onClick={() => onOpen(citation)}>
+        <button type="button" className="citation-card" key={citation.number} onClick={() => onOpen(citation)}>
           <span className="cite-number">{citation.number}</span>
           <strong>{citation.fileName}</strong>
           <span>{citation.page === undefined ? `Part ${citation.passages[0].chunkOrder + 1}` : `Page ${citation.page}`}</span>

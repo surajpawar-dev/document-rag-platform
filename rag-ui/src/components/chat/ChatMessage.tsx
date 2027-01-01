@@ -38,7 +38,7 @@ export function ChatMessage({ message, onRate, onAskAgain }: ChatMessageProps) {
         const citation = number === undefined ? undefined : citations.find((candidate) => candidate.number === number);
         if (citation) {
           return (
-            <button className="cite-marker" title={`${citation.fileName}${citation.page === undefined ? "" : `, page ${citation.page}`}`} onClick={() => setOpened(citation)}>
+            <button type="button" className="cite-marker" title={`${citation.fileName}${citation.page === undefined ? "" : `, page ${citation.page}`}`} onClick={() => setOpened(citation)}>
               {citation.number}
             </button>
           );

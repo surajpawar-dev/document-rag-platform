@@ -18,7 +18,7 @@ export function WelcomeScreen({ onPrompt }: { onPrompt: (prompt: string) => void
         {prompts.map((prompt, index) => {
           const Icon = index === 0 ? FileQuestion : index === 1 ? ShieldCheck : Search;
           return (
-            <button key={prompt} onClick={() => onPrompt(prompt)}>
+            <button type="button" key={prompt} onClick={() => onPrompt(prompt)}>
               <Icon size={18} />
               {prompt}
             </button>
