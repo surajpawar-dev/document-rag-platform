@@ -1,11 +1,11 @@
-# Runs the whole RAG platform locally:
+# Runs the whole Groundly locally:
 #   UI (http://localhost:3000) -> upload -> SQS -> processing -> SQS -> embedding -> OpenSearch
 #   question -> query -> embedding search -> Ollama answer
 #   sign-in -> auth service -> signed token checked by every service
 #
 # Start:  docker compose up -d --build
 # See README.md for the first-run model download and how to test a document end to end.
-name: document-rag-platform
+name: groundly
 
 x-aws-local: &aws-local
   AWS_ACCESS_KEY_ID: test
@@ -20,15 +20,15 @@ x-aws-local: &aws-local
   EMBEDDING_CREATED_QUEUE_URL: http://localstack:4566/000000000000/embedding-created
   DOCUMENT_DELETED_QUEUE_URL: http://localstack:4566/000000000000/document-deleted
 
-# Login. Every service checks tokens signed by rag-auth-service. Set SECURITY_JWT_ENABLED=false in
+# Login. Every service checks tokens signed by groundly-auth-service. Set SECURITY_JWT_ENABLED=false in
 # .env to run without login. The issuer is the address the browser uses; the public keys are read
 # from inside the Docker network.
 x-jwt: &jwt
   SECURITY_JWT_ENABLED: ${SECURITY_JWT_ENABLED:-true}
   SECURITY_JWT_ISSUER_URI: http://localhost:8084
-  SECURITY_JWT_JWK_SET_URI: http://rag-auth-service:8080/.well-known/jwks.json
-  SECURITY_JWT_AUDIENCE: rag-platform
-  AUTH_TOKEN_URI: http://rag-auth-service:8080/oauth2/token
+  SECURITY_JWT_JWK_SET_URI: http://groundly-auth-service:8080/.well-known/jwks.json
+  SECURITY_JWT_AUDIENCE: groundly
+  AUTH_TOKEN_URI: http://groundly-auth-service:8080/oauth2/token
 
 # Tracing. Spans go to Jaeger only when the observability profile runs, see README.md.
 x-tracing: &tracing
@@ -237,9 +237,9 @@ services:
     ports:
       - "3001:3000"
 
-  rag-auth-service:
+  groundly-auth-service:
     build:
-      context: ./rag-auth-service
+      context: ./groundly-auth-service
     depends_on:
       auth-db:
         condition: service_healthy
@@ -251,12 +251,12 @@ services:
       POSTGRES_PORT: 5432
       AUTH_LOGIN_REQUIRED: ${SECURITY_JWT_ENABLED:-true}
       AUTH_ISSUER: http://localhost:8084
-      AUTH_AUDIENCE: rag-platform
+      AUTH_AUDIENCE: groundly
       # Created on first start and kept in the auth-keys volume, so tokens survive restarts.
       AUTH_JWT_PRIVATE_KEY_PATH: /keys/jwt-signing-key.pem
       AUTH_JWT_GENERATE_KEY: "true"
       AUTH_REGISTRATION_ENABLED: ${AUTH_REGISTRATION_ENABLED:-true}
-      AUTH_ADMIN_EMAIL: ${AUTH_ADMIN_EMAIL:-admin@rag.local}
+      AUTH_ADMIN_EMAIL: ${AUTH_ADMIN_EMAIL:-admin@groundly.local}
       AUTH_ADMIN_PASSWORD: ${AUTH_ADMIN_PASSWORD:-admin12345}
       AUTH_EMBEDDING_CLIENT_SECRET: ${AUTH_EMBEDDING_CLIENT_SECRET:-local-embedding-secret}
       AUTH_UPLOAD_CLIENT_SECRET: ${AUTH_UPLOAD_CLIENT_SECRET:-local-upload-secret}
@@ -271,11 +271,11 @@ services:
       - "8084:8080"
     healthcheck: *spring-healthcheck
 
-  rag-upload-service:
+  groundly-upload-service:
     build:
-      context: ./rag-upload-service
+      context: ./groundly-upload-service
     depends_on:
-      rag-auth-service:
+      groundly-auth-service:
         condition: service_healthy
       opensearch:
         condition: service_healthy
@@ -296,22 +296,22 @@ services:
       OPENSEARCH_URIS: http://opensearch:9200
       DOCUMENT_PROCESSING_PUBLISHER: sqs
       # Asked for each person's storage use, to keep them within STORAGE_LIMIT_BYTES.
-      DOCUMENT_PROCESSING_BASE_URL: http://rag-document-processing-service:8080
+      DOCUMENT_PROCESSING_BASE_URL: http://groundly-document-processing-service:8080
       DOCUMENT_PROCESSING_LANGUAGE: en
       CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
     ports:
       - "8080:8080"
     healthcheck: *spring-healthcheck
 
-  rag-document-processing-service:
+  groundly-document-processing-service:
     build:
-      context: ./rag-document-processing-service
+      context: ./groundly-document-processing-service
     depends_on:
       document-processing-db:
         condition: service_healthy
       localstack:
         condition: service_healthy
-      rag-auth-service:
+      groundly-auth-service:
         condition: service_healthy
     environment:
       <<: [*aws-local, *jwt, *tracing]
@@ -326,9 +326,9 @@ services:
       - "8081:8080"
     healthcheck: *spring-healthcheck
 
-  rag-embedding-service:
+  groundly-embedding-service:
     build:
-      context: ./rag-embedding-service
+      context: ./groundly-embedding-service
     depends_on:
       embedding-db:
         condition: service_healthy
@@ -338,7 +338,7 @@ services:
         condition: service_completed_successfully
       localstack:
         condition: service_healthy
-      rag-document-processing-service:
+      groundly-document-processing-service:
         condition: service_healthy
     environment:
       <<: [*aws-local, *jwt, *tracing]
@@ -350,7 +350,7 @@ services:
       POSTGRES_DB: embedding
       POSTGRES_USER: embedding
       POSTGRES_PASSWORD: embedding
-      DOCUMENT_SERVICE_BASE_URL: http://rag-document-processing-service:8080
+      DOCUMENT_SERVICE_BASE_URL: http://groundly-document-processing-service:8080
       OLLAMA_BASE_URL: http://ollama:11434
       OLLAMA_EMBEDDING_MODEL: ${OLLAMA_EMBEDDING_MODEL:-nomic-embed-text}
       EMBEDDING_PROVIDER: ollama
@@ -370,13 +370,13 @@ services:
       - "8082:8080"
     healthcheck: *spring-healthcheck
 
-  rag-query-service:
+  groundly-query-service:
     build:
-      context: ./rag-query-service
+      context: ./groundly-query-service
     depends_on:
       query-db:
         condition: service_healthy
-      rag-embedding-service:
+      groundly-embedding-service:
         condition: service_healthy
       ollama-pull:
         condition: service_completed_successfully
@@ -387,7 +387,7 @@ services:
       DATABASE_URL: jdbc:postgresql://query-db:5432/query
       DATABASE_USERNAME: query
       DATABASE_PASSWORD: query
-      EMBEDDING_SERVICE_BASE_URL: http://rag-embedding-service:8080
+      EMBEDDING_SERVICE_BASE_URL: http://groundly-embedding-service:8080
       QUERY_DEFAULT_TOP_K: 5
       QUERY_INCLUDE_SOURCES_BY_DEFAULT: "true"
       LLM_PROVIDER: ollama
@@ -404,15 +404,15 @@ services:
       - "8083:8080"
     healthcheck: *spring-healthcheck
 
-  rag-ui:
+  groundly-ui:
     build:
-      context: ./rag-ui
+      context: ./groundly-ui
     depends_on:
-      rag-auth-service:
+      groundly-auth-service:
         condition: service_healthy
-      rag-upload-service:
+      groundly-upload-service:
         condition: service_healthy
-      rag-query-service:
+      groundly-query-service:
         condition: service_healthy
     ports:
       - "3000:80"

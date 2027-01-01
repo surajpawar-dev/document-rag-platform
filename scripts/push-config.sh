@@ -3,7 +3,7 @@
 #
 #   scripts/push-config.sh <dev|sit|uat|prod> [bucket]
 #
-# The bucket defaults to $CONFIG_BUCKET, then rag-platform-config. Set AWS_ENDPOINT_URL to use
+# The bucket defaults to $CONFIG_BUCKET, then groundly-config. Set AWS_ENDPOINT_URL to use
 # LocalStack (for example http://localhost:4566); the bucket is then created when it is missing.
 # Files go up as application/x-yaml, the type the services need to read them.
 set -euo pipefail
@@ -12,7 +12,7 @@ readonly ENVIRONMENTS="dev sit uat prod"
 readonly CONTENT_TYPE="application/x-yaml"
 
 env_name="${1:-}"
-bucket="${2:-${CONFIG_BUCKET:-rag-platform-config}}"
+bucket="${2:-${CONFIG_BUCKET:-groundly-config}}"
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 source_dir="${root}/config/s3/${env_name}"
 

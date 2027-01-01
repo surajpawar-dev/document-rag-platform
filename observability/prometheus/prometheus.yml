@@ -4,12 +4,12 @@ global:
   evaluation_interval: 15s
 
 scrape_configs:
-  - job_name: rag-services
+  - job_name: groundly-services
     metrics_path: /actuator/prometheus
     static_configs:
       - targets:
-          - rag-auth-service:8080
-          - rag-upload-service:8080
-          - rag-document-processing-service:8080
-          - rag-embedding-service:8080
-          - rag-query-service:8080
+          - groundly-auth-service:8080
+          - groundly-upload-service:8080
+          - groundly-document-processing-service:8080
+          - groundly-embedding-service:8080
+          - groundly-query-service:8080

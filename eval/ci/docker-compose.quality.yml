@@ -1,7 +1,7 @@
 # Used with docker-compose.yml by the Answer quality workflow (.github/workflows/answer-quality.yml):
 #
 #   docker compose -f docker-compose.yml -f eval/ci/docker-compose.quality.yml up -d --build \
-#     rag-upload-service rag-query-service
+#     groundly-upload-service groundly-query-service
 #
 # Sign-in is off, so the auth service is not started; set SECURITY_JWT_ENABLED=false as well.
 # Services call each other without a token when no client secret is set. The answer model is
@@ -11,7 +11,7 @@ services:
     environment:
       OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m"
 
-  rag-upload-service:
+  groundly-upload-service:
     depends_on: !override
       opensearch:
         condition: service_healthy
@@ -20,13 +20,13 @@ services:
     environment:
       AUTH_CLIENT_SECRET: ""
 
-  rag-document-processing-service:
+  groundly-document-processing-service:
     depends_on: !override
       document-processing-db:
         condition: service_healthy
       localstack:
         condition: service_healthy
 
-  rag-embedding-service:
+  groundly-embedding-service:
     environment:
       AUTH_CLIENT_SECRET: ""

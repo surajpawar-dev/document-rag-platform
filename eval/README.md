@@ -31,8 +31,8 @@ python3 eval/run_eval.py --upload
 # Later runs: the documents are already indexed
 python3 eval/run_eval.py
 
-# With login on, sign in first (or pass --token / set RAG_TOKEN)
-python3 eval/run_eval.py --email admin@rag.local --password admin12345
+# With login on, sign in first (or pass --token / set GROUNDLY_TOKEN)
+python3 eval/run_eval.py --email admin@groundly.local --password admin12345
 
 # Through the UI's nginx instead of the service ports
 python3 eval/run_eval.py --via-ui --base-url http://localhost:3000
@@ -120,7 +120,7 @@ Run the same thing locally:
 ```bash
 export SECURITY_JWT_ENABLED=false LLM_MODEL=qwen2.5:0.5b
 docker compose -f docker-compose.yml -f eval/ci/docker-compose.quality.yml up -d --build \
-  rag-upload-service rag-query-service
+  groundly-upload-service groundly-query-service
 python3 eval/run_eval.py --upload --gate retrieval --top-k 3 --baseline eval/baseline.json
 ```
 

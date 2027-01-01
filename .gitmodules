@@ -1,15 +1,15 @@
-[submodule "rag-upload-service"]
-	path = rag-upload-service
+[submodule "groundly-upload-service"]
+	path = groundly-upload-service
 	url = https://github.com/surajpawar-dev/upload-service.git
-[submodule "rag-document-processing-service"]
-	path = rag-document-processing-service
+[submodule "groundly-document-processing-service"]
+	path = groundly-document-processing-service
 	url = https://github.com/surajpawar-dev/document-processing-service.git
-[submodule "rag-embedding-service"]
-	path = rag-embedding-service
+[submodule "groundly-embedding-service"]
+	path = groundly-embedding-service
 	url = https://github.com/surajpawar-dev/embedding-service.git
-[submodule "rag-query-service"]
-	path = rag-query-service
+[submodule "groundly-query-service"]
+	path = groundly-query-service
 	url = https://github.com/surajpawar-dev/query-service.git
-[submodule "rag-auth-service"]
-	path = rag-auth-service
+[submodule "groundly-auth-service"]
+	path = groundly-auth-service
 	url = https://github.com/surajpawar-dev/auth-service.git

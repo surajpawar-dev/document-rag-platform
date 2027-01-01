@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: rag-ui
+        working-directory: groundly-ui
     steps:
       - uses: actions/checkout@v4
 
@@ -27,7 +27,7 @@ jobs:
         with:
           node-version: "20"
           cache: npm
-          cache-dependency-path: rag-ui/package-lock.json
+          cache-dependency-path: groundly-ui/package-lock.json
 
       - run: npm ci
       - run: npm run lint
@@ -35,7 +35,7 @@ jobs:
       - run: npm run build
 
       - name: Build the UI image
-        run: docker build --tag rag-ui:ci .
+        run: docker build --tag groundly-ui:ci .
 
   compose:
     name: Compose file and submodules
@@ -78,7 +78,7 @@ jobs:
 
       - name: Check the dashboard and the S3 settings files parse
         run: |
-          python3 -c "import json; json.load(open('observability/grafana/dashboards/rag-platform.json'))"
+          python3 -c "import json; json.load(open('observability/grafana/dashboards/groundly.json'))"
           python3 -c "import glob, yaml; [yaml.safe_load(open(f)) for f in glob.glob('config/s3/*/*.yml')]"
 
       # Each folder must be checked out, so a pointer to a missing commit fails here.

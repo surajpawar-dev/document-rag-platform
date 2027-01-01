@@ -1,4 +1,4 @@
-# Document RAG Platform
+# Groundly
 
 Upload documents and ask questions about them. The platform accepts PDF (including scanned PDFs,
 read with Tesseract OCR), Word (.docx), plain text, Markdown and HTML. It stores each file in S3,
@@ -12,12 +12,12 @@ and pull requests, and each one can run and be tested on its own.
 
 | Folder | Port | What it does | Runs on its own with |
 | --- | --- | --- | --- |
-| `rag-ui` | 3000 | React app: upload, document list, chat | `npm run dev` (see [The UI](#the-ui)) |
-| `rag-upload-service` | 8080 | Upload API, S3 storage, upload metadata, sends `document-uploaded` | LocalStack + OpenSearch |
-| `rag-document-processing-service` | 8081 | Reads the document (OCR for scanned PDF pages), cleans and chunks the text, sends `document-ready` | LocalStack + PostgreSQL |
-| `rag-embedding-service` | 8082 | Embeds chunks with Ollama, stores vectors in OpenSearch, search API | LocalStack + PostgreSQL + OpenSearch (mock embeddings by default) |
-| `rag-query-service` | 8083 | Retrieves chunks, prompts the model, streams the answer | Two stand-in servers that return a fixed answer |
-| `rag-auth-service` | 8084 | Sign-in, accounts and signed tokens that every other service checks | PostgreSQL |
+| `groundly-ui` | 3000 | React app: upload, document list, chat | `npm run dev` (see [The UI](#the-ui)) |
+| `groundly-upload-service` | 8080 | Upload API, S3 storage, upload metadata, sends `document-uploaded` | LocalStack + OpenSearch |
+| `groundly-document-processing-service` | 8081 | Reads the document (OCR for scanned PDF pages), cleans and chunks the text, sends `document-ready` | LocalStack + PostgreSQL |
+| `groundly-embedding-service` | 8082 | Embeds chunks with Ollama, stores vectors in OpenSearch, search API | LocalStack + PostgreSQL + OpenSearch (mock embeddings by default) |
+| `groundly-query-service` | 8083 | Retrieves chunks, prompts the model, streams the answer | Two stand-in servers that return a fixed answer |
+| `groundly-auth-service` | 8084 | Sign-in, accounts and signed tokens that every other service checks | PostgreSQL |
 
 Each service folder has its own `docker-compose.yml` with only what that service needs, and a
 README that shows how to start it, test it alone, and switch on its real neighbours one at a
@@ -53,7 +53,7 @@ resources once and pass their names to the services as environment variables.
 | PostgreSQL 16 | database `embedding` | embedding | `embedding-db`, port 5434 | Same, as a second database |
 | OpenSearch 2.x with k-NN | index `files` (upload metadata) and `document_embeddings_v1` with aliases `document_embeddings_read` / `_write` | upload, embedding | `opensearch`, port 9200 | Amazon OpenSearch Service. Both services create their index on startup if their user may |
 | Ollama | models `nomic-embed-text` and `llama3.1` | embedding, query | `ollama` container; `ollama-pull` downloads the models | An Ollama server on an internal address with both models pulled |
-| OpenSearch search pipeline | `rag-hybrid-search` | embedding (hybrid search) | Created by the embedding service on startup | Created on startup if the service's user may run `PUT _search/pipeline/*` (OpenSearch 2.19+); otherwise create it once or set `SEARCH_HYBRID_TECHNIQUE=client` |
+| OpenSearch search pipeline | `groundly-hybrid-search` | embedding (hybrid search) | Created by the embedding service on startup | Created on startup if the service's user may run `PUT _search/pipeline/*` (OpenSearch 2.19+); otherwise create it once or set `SEARCH_HYBRID_TECHNIQUE=client` |
 | Reranker (optional) | `BAAI/bge-reranker-base` on Text Embeddings Inference | query | `reranker` container, profile `reranker`, port 8090 | A Text Embeddings Inference server on an internal address; off unless `RERANKER_PROVIDER=tei` |
 | AWS credentials | | upload, processing, embedding | `test` / `test`, set by compose | One IAM role per service (policies below) |
 | PostgreSQL 16 | database `auth` | auth | `auth-db`, port 5435 | Same, as a third database |
@@ -74,7 +74,7 @@ script does:
 set -euo pipefail
 REGION=${REGION:-us-east-1}
 BUCKET=${BUCKET:-documents-dev}               # bucket names are global, so pick a unique one
-UI_ORIGIN=${UI_ORIGIN:-https://rag.example.com}
+UI_ORIGIN=${UI_ORIGIN:-https://groundly.example.com}
 export AWS_REGION=$REGION
 
 if [ "$REGION" = "us-east-1" ]; then
@@ -118,10 +118,10 @@ CREATE DATABASE embedding OWNER embedding;
 
 | Service | S3 (bucket objects) | SQS |
 | --- | --- | --- |
-| `rag-upload-service` | `s3:PutObject`, `s3:GetObject`, `s3:AbortMultipartUpload`, `s3:ListMultipartUploadParts` | `sqs:SendMessage` on `document-uploaded` |
-| `rag-document-processing-service` | `s3:GetObject` | `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` on `document-uploaded` and `embedding-created`; `sqs:SendMessage` on `document-ready` |
-| `rag-embedding-service` | none | `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` on `document-ready`; `sqs:SendMessage` on `embedding-created` |
-| `rag-query-service` | none | none |
+| `groundly-upload-service` | `s3:PutObject`, `s3:GetObject`, `s3:AbortMultipartUpload`, `s3:ListMultipartUploadParts` | `sqs:SendMessage` on `document-uploaded` |
+| `groundly-document-processing-service` | `s3:GetObject` | `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` on `document-uploaded` and `embedding-created`; `sqs:SendMessage` on `document-ready` |
+| `groundly-embedding-service` | none | `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` on `document-ready`; `sqs:SendMessage` on `embedding-created` |
+| `groundly-query-service` | none | none |
 
 Each service README has the matching IAM policy as JSON.
 
@@ -141,7 +141,7 @@ git submodule update --init --recursive
 
 ## Login
 
-Every service needs a signed token from `rag-auth-service`, except health checks and API docs.
+Every service needs a signed token from `groundly-auth-service`, except health checks and API docs.
 The UI shows a sign-in page and adds the token to every call. Behind the scenes:
 
 - The person signs in on the auth service and gets a 15-minute access token and a refresh
@@ -152,7 +152,7 @@ The UI shows a sign-in page and adds the token to every call. Behind the scenes:
 - The embedding service reads chunks from the processing service with a token of its own
   (`embedding-service` client, client credentials grant). Queues carry no tokens.
 
-Locally the first admin is `admin@rag.local` / `admin12345` (change it in `.env`), and anyone
+Locally the first admin is `admin@groundly.local` / `admin12345` (change it in `.env`), and anyone
 can create an account on the sign-in page. Set `SECURITY_JWT_ENABLED=false` in `.env` to run
 the whole platform without login.
 
@@ -165,7 +165,7 @@ difference.
 
 1. In [Google Cloud Console](https://console.cloud.google.com/), set up the OAuth consent screen
    and create an **OAuth client ID** of type **Web application**. Step by step:
-   [rag-auth-service/README.md](rag-auth-service/README.md#create-the-google-oauth-client).
+   [groundly-auth-service/README.md](groundly-auth-service/README.md#create-the-google-oauth-client).
 2. Add `http://localhost:3000/auth-api/oauth2/google/callback` under **Authorized redirect
    URIs**.
 3. Put the client ID and secret in `.env`:
@@ -175,22 +175,22 @@ difference.
    GOOGLE_CLIENT_SECRET=GOCSPX-...
    ```
 
-4. `docker compose up -d rag-auth-service` and reload the sign-in page.
+4. `docker compose up -d groundly-auth-service` and reload the sign-in page.
 
 Leave both empty and the button stays hidden.
 
 ## How a document flows
 
 ```text
-rag-ui ──► rag-upload-service ──► S3 (file)
+groundly-ui ──► groundly-upload-service ──► S3 (file)
                  │
-                 └─ SQS document-uploaded ──► rag-document-processing-service
+                 └─ SQS document-uploaded ──► groundly-document-processing-service
                                                    │  (text + chunks in Postgres)
-                                                   └─ SQS document-ready ──► rag-embedding-service
+                                                   └─ SQS document-ready ──► groundly-embedding-service
                                                                                 │  (Ollama embeddings → OpenSearch kNN index)
-rag-document-processing-service ◄── SQS embedding-created ─────────────────────┘  (status READY → INDEXED)
+groundly-document-processing-service ◄── SQS embedding-created ─────────────────────┘  (status READY → INDEXED)
 
-rag-ui ──► rag-query-service ──► rag-embedding-service /search ──► (optional reranker) ──► Ollama chat (streamed answer)
+groundly-ui ──► groundly-query-service ──► groundly-embedding-service /search ──► (optional reranker) ──► Ollama chat (streamed answer)
                                    (keyword + vector, merged by rank)
 ```
 
@@ -269,7 +269,7 @@ Copy `.env.example` to `.env` next to `docker-compose.yml`; Docker Compose reads
 | `RERANKER_PROVIDER` | `none` | `tei` to reorder chunks with the `reranker` container. Start it with `docker compose --profile reranker up -d` |
 | `RERANKER_MODEL` | `BAAI/bge-reranker-base` | Model the reranker container serves |
 | `SECURITY_JWT_ENABLED` | `true` | Login on every service and the sign-in page in the UI. `false` turns both off |
-| `AUTH_ADMIN_EMAIL` / `AUTH_ADMIN_PASSWORD` | `admin@rag.local` / `admin12345` | First admin account, created on the first start only |
+| `AUTH_ADMIN_EMAIL` / `AUTH_ADMIN_PASSWORD` | `admin@groundly.local` / `admin12345` | First admin account, created on the first start only |
 | `AUTH_REGISTRATION_ENABLED` | `true` | Lets people create accounts on the sign-in page |
 | `AUTH_EMBEDDING_CLIENT_SECRET` / `AUTH_UPLOAD_CLIENT_SECRET` | `local-embedding-secret` / `local-upload-secret` | Secrets the embedding and upload services use to get their own tokens |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | empty (off) | Google OAuth client. Both set shows "Sign in with Google" |
@@ -298,7 +298,7 @@ embedding gives up, it sends a `FAILED` event on `embedding-created` and the doc
 
    ```bash
    TOKEN=$(curl -s -X POST localhost:8084/api/v1/auth/login -H 'Content-Type: application/json' \
-     -d '{"email":"admin@rag.local","password":"admin12345"}' | jq -r .accessToken)
+     -d '{"email":"admin@groundly.local","password":"admin12345"}' | jq -r .accessToken)
    ```
 
 2. Upload a document in the UI, or with curl:
@@ -337,7 +337,7 @@ embedding gives up, it sends a `FAILED` event on `embedding-created` and the doc
 | `ollama-pull` is still running | The first model download takes several minutes. `docker compose logs -f ollama-pull` shows progress |
 | `QueueDoesNotExist` or `NoSuchBucket` in a log | The LocalStack init script did not run. On Windows, make sure `localstack/init/ready.d/init-aws.sh` has LF line endings (`.gitattributes` keeps them; clone again if you changed `core.autocrlf`) |
 | `port is already allocated` | Another program, or a service's own compose stack, uses that port. Stop it with `docker compose down` in that folder |
-| A document stays `READY` | The embedding step is still retrying (about 3 minutes in total). `docker compose logs rag-embedding-service` shows each attempt |
+| A document stays `READY` | The embedding step is still retrying (about 3 minutes in total). `docker compose logs groundly-embedding-service` shows each attempt |
 | A document is `FAILED` with `Embedding failed: …` | Embedding gave up after 5 tries, usually because Ollama or OpenSearch was down. Fix that, then reprocess the document in the UI |
 | A document is `FAILED` | `curl localhost:8081/documents/<fileId>/status` shows the reason |
 | The answer is slow | The first question loads the model. Try a smaller `LLM_MODEL` |
@@ -347,7 +347,7 @@ embedding gives up, it sends a `FAILED` event on `embedding-created` and the doc
 | The sign-in page says the password is wrong for the admin | The admin is created only on the first start. If you changed `AUTH_ADMIN_PASSWORD` later, use the old one, or delete the auth data with `docker compose down -v` |
 | A document stays `READY` and the embedding log shows `401` | The embedding service has no token for the processing service. `AUTH_EMBEDDING_CLIENT_SECRET` must be the same for both, which compose does by default |
 | Google shows `redirect_uri_mismatch` | `GOOGLE_REDIRECT_URI` is not listed exactly under the OAuth client's authorized redirect URIs. Copy it from the error page into Cloud Console |
-| No Google button on the sign-in page | `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is empty, or `rag-auth-service` was not restarted after changing `.env` |
+| No Google button on the sign-in page | `GOOGLE_CLIENT_ID` or `GOOGLE_CLIENT_SECRET` is empty, or `groundly-auth-service` was not restarted after changing `.env` |
 
 Messages that failed five times wait in a dead-letter queue:
 
@@ -363,7 +363,7 @@ Stop the whole platform first (`docker compose down`), because the service stack
 ports. Then go into the service folder and follow its README. In short:
 
 ```bash
-cd rag-embedding-service
+cd groundly-embedding-service
 docker compose up -d                                          # only this service's infrastructure
 ./mvnw spring-boot:run -Dspring-boot.run.profiles=local       # the service from source
 # or: docker compose --profile app up -d --build              # the service in a container too
@@ -376,11 +376,11 @@ few, from your IDE while the rest run in Docker.
 
 ## The UI
 
-`rag-ui` is a React and TypeScript app built with Vite. In the platform it runs in Docker behind
+`groundly-ui` is a React and TypeScript app built with Vite. In the platform it runs in Docker behind
 nginx on port 3000. To work on it with hot reload:
 
 ```bash
-cd rag-ui
+cd groundly-ui
 npm ci
 npm run dev        # http://localhost:3000
 ```
@@ -401,7 +401,7 @@ answer, and each answer's numbered sources with the file, the page and a short p
 - Tokens are kept in the browser's local storage. Signing out ends the refresh token on the
   auth service as well.
 - Answers come from a local Ollama model. Moving to a hosted model such as one on Amazon Bedrock
-  is a change to `rag-query-service`'s LLM client and is not part of this setup.
+  is a change to `groundly-query-service`'s LLM client and is not part of this setup.
 
 ## Answer quality
 
@@ -432,12 +432,12 @@ TRACING_EXPORT_ENABLED=true docker compose --profile observability up -d
 
 - **Jaeger** at http://localhost:16686 shows one trace per request. A question is one trace
   through the query and embedding services and the model call. Each queue message also gets its
-  own trace, named `rag.sqs.message` and tagged with the queue. In the embedding service it also
+  own trace, named `groundly.sqs.message` and tagged with the queue. In the embedding service it also
   carries `document.id`, so you can search Jaeger by document.
 - **Prometheus** at http://localhost:9090 scrapes all five services every 15 seconds
   (`observability/prometheus/prometheus.yml`).
-- **Grafana** at http://localhost:3001 opens with the **RAG platform** dashboard
-  (`observability/grafana/dashboards/rag-platform.json`). It shows:
+- **Grafana** at http://localhost:3001 opens with the **Groundly** dashboard
+  (`observability/grafana/dashboards/groundly.json`). It shows:
   - requests, latency and errors for each service
   - queue messages, the outbox, chunks embedded and model and search times
   - the question cache, circuit breakers, heap and threads
@@ -466,20 +466,20 @@ SPRING_PROFILES_ACTIVE=uat
 ```
 
 Each environment starts from the service's `cloud` profile and then reads its own settings file
-from S3, for example `s3://rag-platform-config/uat/rag-query-service.yml`. The placeholder files,
+from S3, for example `s3://groundly-config/uat/groundly-query-service.yml`. The placeholder files,
 the upload script and the bucket layout are in [config/s3](config/s3/README.md). The `local`
 profile, the default, reads nothing from S3.
 
 Provide infrastructure values through environment variables, secrets, or your deployment platform:
 
-- Real PostgreSQL databases for `rag-document-processing-service` and `rag-embedding-service`.
+- Real PostgreSQL databases for `groundly-document-processing-service` and `groundly-embedding-service`.
 - Real S3 bucket for uploaded PDFs.
 - Real SQS queues for `document-uploaded`, `document-ready` and `embedding-created` events, each with a dead-letter queue.
 - Real OpenSearch endpoint for metadata and vector indexes.
-- Real Ollama or embedding model endpoint reachable by `rag-embedding-service`.
-- Real LLM endpoint reachable by `rag-query-service`.
-- Optionally, a reranker (Text Embeddings Inference) reachable by `rag-query-service`.
-- `rag-auth-service` with its own PostgreSQL database, a signing key from a secret store and
+- Real Ollama or embedding model endpoint reachable by `groundly-embedding-service`.
+- Real LLM endpoint reachable by `groundly-query-service`.
+- Optionally, a reranker (Text Embeddings Inference) reachable by `groundly-query-service`.
+- `groundly-auth-service` with its own PostgreSQL database, a signing key from a secret store and
   `AUTH_ISSUER` set to its public address. Set `SECURITY_JWT_ISSUER_URI` on every other service to
   that same address, and `SECURITY_JWT_JWK_SET_URI` if the services reach it on another one.
 - Random secrets for the `embedding-service` and `upload-service` clients, set on both sides.
@@ -495,7 +495,7 @@ Each service is its own repository, so work on a branch inside the service folde
 pull request in that service's repository:
 
 ```bash
-cd rag-upload-service
+cd groundly-upload-service
 git switch -c feature/my-change
 # ... change, then check it
 ./mvnw verify
@@ -506,10 +506,10 @@ git push -u origin feature/my-change
 After the service pull request is merged, point the parent at the new commit:
 
 ```bash
-cd rag-upload-service && git switch main && git pull && cd ..
+cd groundly-upload-service && git switch main && git pull && cd ..
 git switch -c update-upload-service
-git add rag-upload-service
-git commit -m "Update rag-upload-service"
+git add groundly-upload-service
+git commit -m "Update groundly-upload-service"
 git push -u origin update-upload-service
 ```
 
@@ -545,12 +545,12 @@ A finding that was checked and does not apply goes in the service's
 
 ## Naming Convention
 
-Use `rag-<capability>-service` for backend services added to this platform.
+Use `groundly-<capability>-service` for backend services added to this platform.
 
 Examples:
 
-- `rag-auth-service`
-- `rag-query-service`
-- `rag-chat-service`
-- `rag-api-gateway`
-- `rag-observability-service`
+- `groundly-auth-service`
+- `groundly-query-service`
+- `groundly-chat-service`
+- `groundly-api-gateway`
+- `groundly-observability-service`

@@ -8,11 +8,11 @@ win over it.
 ```
 s3://<CONFIG_BUCKET>/
   dev/
-    rag-upload-service.yml
-    rag-document-processing-service.yml
-    rag-embedding-service.yml
-    rag-query-service.yml
-    rag-auth-service.yml
+    groundly-upload-service.yml
+    groundly-document-processing-service.yml
+    groundly-embedding-service.yml
+    groundly-query-service.yml
+    groundly-auth-service.yml
   sit/   (same five files)
   uat/   (same five files)
   prod/  (same five files)
@@ -28,7 +28,7 @@ secret store and pass them in as environment variables, not in these files.
 | Variable | Example | Meaning |
 |---|---|---|
 | `SPRING_PROFILES_ACTIVE` | `uat` | The environment. `local` (the default) reads nothing from S3 |
-| `CONFIG_BUCKET` | `rag-platform-config` | Bucket that holds the files. This is the default |
+| `CONFIG_BUCKET` | `groundly-config` | Bucket that holds the files. This is the default |
 | `AWS_REGION` | `ap-south-1` | Region of the bucket |
 | `SPRING_CLOUD_AWS_S3_ENDPOINT` | `http://localhost:4566` | Only for LocalStack |
 | `CONFIG_BUCKET_PATH_STYLE` | `true` | Only for LocalStack, which needs path-style requests |
@@ -41,7 +41,7 @@ starts with the `cloud` profile alone. The service's IAM role needs `s3:GetObjec
 
 ```bash
 # Real AWS, with your usual AWS credentials
-scripts/push-config.sh uat rag-platform-config
+scripts/push-config.sh uat groundly-config
 
 # LocalStack: the bucket is created if missing
 AWS_ENDPOINT_URL=http://localhost:4566 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
@@ -56,11 +56,11 @@ skipped with a warning.
 
 ```bash
 AWS_ENDPOINT_URL=http://localhost:4566 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
-  scripts/push-config.sh dev rag-config-check
+  scripts/push-config.sh dev groundly-config-check
 
-SPRING_PROFILES_ACTIVE=dev CONFIG_BUCKET=rag-config-check CONFIG_BUCKET_PATH_STYLE=true \
+SPRING_PROFILES_ACTIVE=dev CONFIG_BUCKET=groundly-config-check CONFIG_BUCKET_PATH_STYLE=true \
 SPRING_CLOUD_AWS_S3_ENDPOINT=http://localhost:4566 AWS_ACCESS_KEY_ID=test AWS_SECRET_ACCESS_KEY=test \
   java -jar target/<service>.jar
 ```
 
-The log shows `Loading properties from AWS S3 object: rag-config-check/dev/<service>.yml`.
+The log shows `Loading properties from AWS S3 object: groundly-config-check/dev/<service>.yml`.

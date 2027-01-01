@@ -1,4 +1,4 @@
-"""Answer quality check for the RAG platform.
+"""Answer quality check for the Groundly.
 
 Asks every question in questions.jsonl through the query service, then scores:
 
@@ -17,7 +17,7 @@ Standard library only. Python 3.10 or newer.
 Examples:
   python3 eval/run_eval.py --upload                      # upload the test PDFs, wait, then score
   python3 eval/run_eval.py                               # score documents already indexed
-  python3 eval/run_eval.py --email admin@rag.local --password admin12345
+  python3 eval/run_eval.py --email admin@groundly.local --password admin12345
   python3 eval/run_eval.py --base-url http://localhost:3000 --via-ui
   python3 eval/run_eval.py --baseline eval/baseline.json --gate retrieval   # what CI runs
   python3 eval/run_eval.py --baseline eval/baseline.json --update-baseline  # save new scores
@@ -98,7 +98,7 @@ def is_refusal(answer: str) -> bool:
 class Client:
     def __init__(self, args: argparse.Namespace):
         self.args = args
-        self.token = args.token or os.environ.get("RAG_TOKEN")
+        self.token = args.token or os.environ.get("GROUNDLY_TOKEN")
 
     def url(self, service: str, path: str) -> str:
         if self.args.via_ui:
@@ -131,8 +131,8 @@ class Client:
             return status, {"raw": body.decode(errors="replace")}
 
     def sign_in(self) -> None:
-        email = self.args.email or os.environ.get("RAG_EMAIL")
-        password = self.args.password or os.environ.get("RAG_PASSWORD")
+        email = self.args.email or os.environ.get("GROUNDLY_EMAIL")
+        password = self.args.password or os.environ.get("GROUNDLY_PASSWORD")
         if self.token or not email:
             return
         status, body = self.json("POST", self.url("auth", "/api/v1/auth/login"),
@@ -447,9 +447,9 @@ def main() -> int:
     parser.add_argument("--query-url", help="query service address (default http://localhost:8083)")
     parser.add_argument("--upload-url", help="upload service address (default http://localhost:8080)")
     parser.add_argument("--auth-url", help="auth service address (default http://localhost:8084)")
-    parser.add_argument("--token", help="access token (or RAG_TOKEN)")
-    parser.add_argument("--email", help="sign in with this account (or RAG_EMAIL)")
-    parser.add_argument("--password", help="password for --email (or RAG_PASSWORD)")
+    parser.add_argument("--token", help="access token (or GROUNDLY_TOKEN)")
+    parser.add_argument("--email", help="sign in with this account (or GROUNDLY_EMAIL)")
+    parser.add_argument("--password", help="password for --email (or GROUNDLY_PASSWORD)")
     parser.add_argument("--top-k", type=int, help="sources per question (default: the service's setting)")
     parser.add_argument("--timeout", type=float, default=180, help="seconds per question")
     parser.add_argument("--min-answer", type=float, default=float(os.environ.get("EVAL_MIN_ANSWER", 70)))

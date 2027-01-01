@@ -36,7 +36,7 @@ jobs:
       # The auth service is not needed with sign-in off, so a private one is simply skipped.
       - name: Fetch the services
         run: |
-          for dir in rag-upload-service rag-document-processing-service rag-embedding-service rag-query-service; do
+          for dir in groundly-upload-service groundly-document-processing-service groundly-embedding-service groundly-query-service; do
             git submodule update --init --depth 1 -- "$dir"
           done
 
@@ -48,7 +48,7 @@ jobs:
         run: python -m unittest discover -s eval
 
       - name: Start the platform
-        run: docker compose $COMPOSE_FILES up -d --build rag-upload-service rag-query-service
+        run: docker compose $COMPOSE_FILES up -d --build groundly-upload-service groundly-query-service
 
       - name: Wait until the services are ready
         run: |
