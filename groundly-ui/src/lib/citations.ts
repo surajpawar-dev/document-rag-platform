@@ -94,3 +94,8 @@ export function citationOfLink(href: string | undefined) {
   const number = Number(href.slice(citationLink.length));
   return Number.isInteger(number) ? number : undefined;
 }
+
+/** Plain text of an answer without its [n] citation marks, for short previews. */
+export function withoutCitationMarks(text: string) {
+  return text.replace(/\s*\[\d+(?:\s*,\s*\d+)*\](?!\()/g, "").trim();
+}

@@ -7,8 +7,9 @@
   /* Type */
   --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, "JetBrains Mono", "Cascadia Code", Menlo, Consolas, "Liberation Mono", monospace;
+  --text-2xs: 0.6875rem; /* 11px: counts inside badges and markers */
   --text-xs: 0.75rem; /* 12px: captions, badges */
-  --text-sm: 0.8125rem; /* 13px: secondary text, labels */
+  --text-sm: var(--text-sm); /* 13px: secondary text, labels */
   --text-md: 0.875rem; /* 14px: controls, tables, menus */
   --text-base: 1rem; /* 16px: reading text in answers */
   --text-lg: 1.125rem; /* 18px: card titles */
@@ -676,7 +677,7 @@ input[type="radio"] {
   border-radius: var(--radius-sm);
   color: var(--text-subtle);
   font-family: var(--font-sans);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
 }
 
 .chat-search-clear {
@@ -1684,7 +1685,7 @@ input[type="radio"] {
   padding: var(--space-4);
   overflow-x: auto;
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
   line-height: 1.65;
   tab-size: 4;
 }
@@ -1803,7 +1804,7 @@ input[type="radio"] {
   align-items: center;
   gap: 6px;
   max-width: 100%;
-  min-height: 30px;
+  min-height: var(--control-sm);
   padding: 0 var(--space-3) 0 var(--space-1);
   border: 1px solid var(--border);
   border-radius: var(--radius-full);
@@ -1858,13 +1859,13 @@ input[type="radio"] {
   place-items: center;
   min-width: 18px;
   height: 18px;
-  margin: 0 2px;
+  margin: 0 1px 0 3px;
   padding: 0 5px;
   border: 0;
   border-radius: var(--radius-full);
   background: var(--accent-soft);
   color: var(--accent);
-  font-size: 0.6875rem;
+  font-size: var(--text-2xs);
   font-weight: var(--weight-semibold);
   line-height: 1;
   vertical-align: 0.2em;
@@ -1898,7 +1899,7 @@ input[type="radio"] {
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: var(--space-4);
   width: min(860px, 100%);
-  height: min(84vh, 900px);
+  max-height: min(84vh, 900px);
   padding: var(--space-5);
   border-radius: var(--radius-xl);
   background: var(--surface-raised);
@@ -1989,7 +1990,9 @@ input[type="radio"] {
   padding: var(--space-8) var(--space-6) var(--space-12);
 }
 
-.page-stack.narrow {
+/* Every page shares one width and left edge; narrow pages only cap their content. */
+.page-stack.narrow > * {
+  width: 100%;
   max-width: 720px;
 }
 
@@ -2954,7 +2957,7 @@ table {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 30px;
+  min-height: var(--control-sm);
   padding: 0 var(--space-3);
   border: 0;
   border-radius: var(--radius-full);
@@ -3436,7 +3439,7 @@ table {
   }
 
   .source-viewer {
-    height: 92vh;
+    max-height: 92vh;
     padding: var(--space-4);
   }
 
@@ -4249,9 +4252,6 @@ table {
   white-space: nowrap;
 }
 
-.check-page {
-  max-width: 860px;
-}
 
 .check-form {
   display: grid;
@@ -4499,9 +4499,6 @@ table {
 }
 
 /* Conflicts */
-.conflicts-page {
-  max-width: 1040px;
-}
 
 .conflicts-toolbar {
   padding: var(--space-3) var(--space-4);
@@ -4617,9 +4614,6 @@ table {
 }
 
 /* What changed */
-.changes-page {
-  max-width: 1040px;
-}
 
 .back-link {
   display: inline-flex;
@@ -4821,9 +4815,6 @@ table {
 }
 
 /* Answer watch */
-.watches-page {
-  max-width: 1040px;
-}
 
 .watch-input {
   background: var(--surface);
@@ -4961,5 +4952,163 @@ table {
 
   .watch-actions > button {
     flex: 1;
+  }
+}
+
+/* ==========================================================================
+   Fit and finish: one height per control row, level icons, tidy edges
+   ========================================================================== */
+
+/* Controls that share a toolbar share one height. On a phone the main button
+   gets its own full-width row, so the first row keeps the smaller height. */
+@media (min-width: 641px) {
+  .check-toolbar .scope-trigger,
+  .check-toolbar .secondary-button,
+  .check-toolbar .primary-action {
+    min-height: var(--control-md);
+  }
+}
+
+/* A text link with an icon keeps the icon on the text's centre line. */
+a.link-button,
+.link-button:has(svg) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* An empty list fills the row instead of sitting in one grid cell. */
+.collection-grid > .empty-state {
+  grid-column: 1 / -1;
+}
+
+/* A long share link ends in an ellipsis before the Copy button. */
+.share-link-row input {
+  text-overflow: ellipsis;
+}
+
+.share-link-row > button {
+  flex: none;
+}
+
+/* The space between a question and its answer matches the rest of the thread. */
+.message.user .message-actions {
+  min-height: 0;
+  height: 28px;
+  margin-bottom: calc(-1 * var(--space-2));
+}
+
+@media (max-width: 640px) {
+  /* The title and its description take the full width; actions go under them. */
+  .page-header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: var(--space-3);
+  }
+
+  .page-header > :not(.page-heading) {
+    align-self: flex-start;
+  }
+
+  /* Documents read as stacked rows on a phone: name, then status and actions. */
+  .table-panel {
+    overflow: hidden;
+  }
+
+  .table-panel table,
+  .table-panel tbody {
+    display: block;
+  }
+
+  .table-panel thead {
+    display: none;
+  }
+
+  .table-panel tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name name"
+      "status actions";
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding: var(--space-3);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .table-panel tbody tr:last-child {
+    border-bottom: 0;
+  }
+
+  .table-panel tbody td,
+  .table-panel tbody td:nth-child(n) {
+    padding: 0;
+    border: 0;
+  }
+
+  .table-panel tbody td:nth-child(1) {
+    grid-area: name;
+    min-width: 0;
+  }
+
+  .table-panel tbody td:nth-child(3) {
+    grid-area: status;
+  }
+
+  .table-panel tbody td:nth-child(5) {
+    grid-area: actions;
+  }
+
+  .table-panel tbody tr:has(.empty-cell) {
+    display: block;
+  }
+
+  .file-text strong {
+    max-width: none;
+  }
+
+  .file-text span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* Small links and toggles get a thumb-sized target. */
+  .link-button,
+  .claim-source-link,
+  .back-link,
+  .grounding-toggle,
+  .shared-link-title,
+  .shared-brand {
+    min-height: var(--control-sm);
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+/* The source viewer is as tall as its passage, up to the screen, and scrolls
+   inside when the passage is long. A PDF keeps the full height. */
+.source-viewer {
+  display: flex;
+  flex-direction: column;
+}
+
+.source-viewer > .viewer-text {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.source-viewer:has(.viewer-file) {
+  height: min(84vh, 900px);
+}
+
+.source-viewer > .viewer-file {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+@media (max-width: 640px) {
+  .source-viewer:has(.viewer-file) {
+    height: 92vh;
   }
 }

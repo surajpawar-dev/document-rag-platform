@@ -16,7 +16,7 @@ import {
   type ChangeSide,
   type VersionChanges
 } from "../lib/changesApi";
-import type { Citation } from "../lib/citations";
+import { withoutCitationMarks, type Citation } from "../lib/citations";
 
 const kindLabels: Record<ChangeKind, string> = { CHANGED: "Changed", ADDED: "Added", REMOVED: "Removed" };
 const kindIcons: Record<ChangeKind, typeof Plus> = { CHANGED: PenLine, ADDED: Plus, REMOVED: Minus };
@@ -44,7 +44,7 @@ function AnswerCard({ answer }: { answer: AffectedAnswer }) {
         <time dateTime={answer.answeredAt}>{day(answer.answeredAt)}</time>
       </div>
       <strong className="affected-question">{answer.question ?? answer.title ?? "Untitled question"}</strong>
-      {answer.answer ? <p className="affected-answer">{answer.answer}</p> : null}
+      {answer.answer ? <p className="affected-answer">{withoutCitationMarks(answer.answer)}</p> : null}
       {answer.changedSentence ? (
         <p className="affected-used">
           It used: <q>{answer.changedSentence}</q>

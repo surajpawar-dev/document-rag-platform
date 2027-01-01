@@ -1,6 +1,7 @@
 import { Search, X } from "lucide-react";
 import { forwardRef, Fragment, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { withoutCitationMarks } from "../../lib/citations";
 import { searchConversations } from "../../lib/conversationsApi";
 import type { ConversationSearchHit } from "../../lib/types";
 
@@ -107,7 +108,7 @@ export function ChatSearchResults({ words, openChat }: { words: string; openChat
           {hit.snippet ? (
             <span className="search-hit-snippet">
               {hit.role === "user" ? "You: " : ""}
-              <Highlight text={hit.snippet} words={trimmed} />
+              <Highlight text={withoutCitationMarks(hit.snippet)} words={trimmed} />
             </span>
           ) : null}
         </Link>
