@@ -1,5 +1,7 @@
 import { ArrowUp, Square } from "lucide-react";
-import { type FormEvent, type KeyboardEvent, type ReactNode, forwardRef, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { type FormEvent, type KeyboardEvent, type ReactNode, forwardRef, useCallback, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
+import { VoiceControls, VoiceError } from "./VoiceInput";
+import { useVoiceInput } from "../../hooks/useVoiceInput";
 
 /** The tallest the box grows before it scrolls, in pixels. */
 const MAX_HEIGHT = 220;
@@ -25,6 +27,35 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
 ) {
   const [question, setQuestion] = useState("");
   const box = useRef<HTMLTextAreaElement>(null);
+  // What was in the box before speaking, so spoken words are added to it and cancel restores it.
+  const before = useRef("");
+
+  const onHeard = useCallback((text: string) => {
+    const typed = before.current.trimEnd();
+    setQuestion(typed && text ? `${typed} ${text}` : typed || text);
+  }, []);
+  const voice = useVoiceInput({ onText: onHeard });
+  const listening = voice.state !== "idle";
+
+  const startSpeaking = () => {
+    before.current = question;
+    void voice.start();
+  };
+  const cancelSpeaking = () => {
+    voice.cancel();
+    setQuestion(before.current);
+    box.current?.focus();
+  };
+  const doneSpeaking = () => {
+    voice.stop();
+    // The words stay in the box to be checked or changed before sending.
+    window.setTimeout(() => {
+      const element = box.current;
+      if (!element) return;
+      element.focus();
+      element.setSelectionRange(element.value.length, element.value.length);
+    }, 0);
+  };
 
   useImperativeHandle(ref, () => ({ focus: () => box.current?.focus() }), []);
 
@@ -39,7 +70,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
   const submit = (event?: FormEvent) => {
     event?.preventDefault();
     const trimmed = question.trim();
-    if (!trimmed || disabled || isStreaming) return;
+    if (!trimmed || disabled || isStreaming || listening) return;
     onSubmit(trimmed);
     setQuestion("");
   };
@@ -54,22 +85,24 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
 
   const canSend = Boolean(question.trim()) && !disabled;
   return (
-    <form className="composer" onSubmit={submit}>
+    <form className={listening ? "composer listening" : "composer"} onSubmit={submit}>
       <textarea
         dir="auto"
         ref={box}
         rows={1}
         value={question}
         disabled={disabled}
-        placeholder={placeholder}
+        placeholder={listening ? "Listening…" : placeholder}
+        readOnly={listening}
         aria-label="Your question"
         autoFocus={autoFocus}
         onChange={(event) => setQuestion(event.target.value)}
         onKeyDown={onKeyDown}
       />
       <div className="composer-bar">
-        <div className="composer-tools">{tools}</div>
-        {isStreaming ? (
+        {listening ? null : <div className="composer-tools">{tools}</div>}
+        {voice.available ? <VoiceControls voice={voice} disabled={disabled} onStart={startSpeaking} onDone={doneSpeaking} onCancel={cancelSpeaking} /> : null}
+        {listening ? null : isStreaming ? (
           <button type="button" className="send-button stop" onClick={onStop} aria-label="Stop answering" title="Stop answering">
             <Square size={14} fill="currentColor" aria-hidden="true" />
           </button>
@@ -79,6 +112,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
           </button>
         )}
       </div>
+      {voice.error ? <VoiceError message={voice.error} onClose={voice.clearError} /> : null}
     </form>
   );
 });

@@ -2,6 +2,7 @@ import { Monitor, Moon, Sun } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
 import { ApiKeysCard } from "../components/settings/ApiKeysCard";
 import { UsageCard } from "../components/settings/UsageCard";
+import { VoiceCard } from "../components/settings/VoiceCard";
 import { PageHeader } from "../components/ui/PageHeader";
 import { type Theme, useTheme } from "../hooks/useTheme";
 import { apiConfig } from "../lib/config";
@@ -17,7 +18,7 @@ export function SettingsPage() {
 
   return (
     <div className="page-stack narrow">
-      <PageHeader title="Settings" description="Your account, usage, API keys and how the app looks." />
+      <PageHeader title="Settings" description="Your account, voice, usage, API keys and how the app looks." />
 
       {user ? (
         <section className="settings-section">
@@ -47,6 +48,11 @@ export function SettingsPage() {
             ))}
           </div>
         </div>
+      </section>
+
+      <section className="settings-section">
+        <h2>Voice</h2>
+        <VoiceCard />
       </section>
 
       <section className="settings-section">

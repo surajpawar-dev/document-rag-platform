@@ -396,10 +396,16 @@ services:
       QUERY_SEARCH_MODE: ${SEARCH_MODE:-hybrid}
       RERANKER_PROVIDER: ${RERANKER_PROVIDER:-local}
       RERANKER_BASE_URL: http://reranker:80
+      TRANSCRIPTION_ENABLED: ${TRANSCRIPTION_ENABLED:-false}
+      TRANSCRIPTION_BASE_URL: ${TRANSCRIPTION_BASE_URL:-http://host.docker.internal:8000}
+      TRANSCRIPTION_MODEL: ${TRANSCRIPTION_MODEL:-Systran/faster-whisper-small}
       SAVED_ANSWERS_ENABLED: ${SAVED_ANSWERS_ENABLED:-true}
       SAVED_ANSWERS_TIME_TO_LIVE: ${SAVED_ANSWERS_TIME_TO_LIVE:-PT6H}
       QUESTION_DAILY_LIMIT: ${QUESTION_DAILY_LIMIT:-300}
       USAGE_TIME_ZONE: ${USAGE_TIME_ZONE:-UTC}
+    # Lets the query service reach a transcription server running on this machine.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "8083:8080"
     healthcheck: *spring-healthcheck

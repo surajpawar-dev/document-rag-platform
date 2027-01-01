@@ -224,6 +224,30 @@ Tokens made from a key never carry the admin role and cannot make or revoke keys
 stops it at once. `AUTH_API_KEYS_ENABLED`, `AUTH_API_KEYS_MAX_PER_USER` (default 10) and
 `AUTH_API_KEYS_MAX_LIFETIME_DAYS` (default 365) control them.
 
+### Speaking a question
+
+The microphone by the question box turns speech into text. Hold it and talk, then let go; or tap
+it, talk, and tap the tick. The words appear in the box as they are heard and stay there to be
+checked or changed before sending. Slide left while holding, press Esc or tap the cross to cancel;
+cancelling puts back whatever was typed before. A recording stops by itself after two minutes.
+
+By default the browser's own speech recognition does the work, in the language the browser is set
+to. For browsers without it (Firefox, for example) or for better results in Hindi and other
+languages, turn on speech to text in the query service. It sends the recording to any server with
+an OpenAI-compatible `/v1/audio/transcriptions` endpoint, such as faster-whisper-server (speaches),
+whisper.cpp's server or LocalAI:
+
+```bash
+TRANSCRIPTION_ENABLED=true
+TRANSCRIPTION_BASE_URL=http://localhost:8000
+TRANSCRIPTION_MODEL=Systran/faster-whisper-small
+```
+
+Settings, Voice in the UI picks where speech is turned into text: automatic (the browser when it
+can, otherwise the server), always in the browser, or always on the server. The microphone is
+hidden when neither can do it. `TRANSCRIPTION_API_KEY`, `TRANSCRIPTION_MAX_AUDIO_SIZE` (default
+10MB) and `TRANSCRIPTION_MAX_SECONDS` (default 120) are optional.
+
 ### The Groundly mark
 
 The mark is a source dot held in citation brackets, because every answer points back to where it
@@ -320,6 +344,7 @@ Copy `.env.example` to `.env` next to `docker-compose.yml`; Docker Compose reads
 | `SEARCH_HYBRID_TECHNIQUE` | `rrf` | How the embedding service merges the two searches: `rrf`, `normalization` or `client` |
 | `RERANKER_PROVIDER` | `none` | `tei` to reorder chunks with the `reranker` container. Start it with `docker compose --profile reranker up -d` |
 | `RERANKER_MODEL` | `BAAI/bge-reranker-base` | Model the reranker container serves |
+| `TRANSCRIPTION_ENABLED` / `TRANSCRIPTION_BASE_URL` | `false` / `http://host.docker.internal:8000` | Speech to text on the server for spoken questions, with any OpenAI-compatible transcription server. Off uses the browser's own recognition |
 | `SECURITY_JWT_ENABLED` | `true` | Login on every service and the sign-in page in the UI. `false` turns both off |
 | `AUTH_ADMIN_EMAIL` / `AUTH_ADMIN_PASSWORD` | `admin@groundly.local` / `admin12345` | First admin account, created on the first start only |
 | `AUTH_REGISTRATION_ENABLED` | `true` | Lets people create accounts on the sign-in page |

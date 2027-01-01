@@ -3517,3 +3517,209 @@ table {
 .link-import .spin {
   animation: spin 0.9s linear infinite;
 }
+
+/* ==========================================================================
+   Speaking a question
+   ========================================================================== */
+
+:root {
+  --voice-red: #ff5d5d;
+  --voice-ring: rgba(255, 93, 93, 0.22);
+}
+
+:root[data-theme="light"] {
+  --voice-red: #e5484d;
+  --voice-ring: rgba(229, 72, 77, 0.18);
+}
+
+.composer.listening {
+  border-color: color-mix(in srgb, var(--voice-red) 45%, var(--border-strong));
+}
+
+.composer.listening textarea {
+  caret-color: transparent;
+}
+
+.voice-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-md);
+  height: var(--control-md);
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease), box-shadow 90ms linear, transform var(--fast) var(--ease);
+}
+
+.voice-button:hover:not(:disabled) {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.voice-button:focus-visible {
+  box-shadow: var(--focus);
+}
+
+.voice-button.recording,
+.voice-button.recording:hover {
+  background: var(--voice-red);
+  color: #fff;
+}
+
+.voice-button.holding {
+  transform: scale(1.06);
+}
+
+.voice-button:disabled {
+  opacity: 0.35;
+}
+
+.voice-strip {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  height: var(--control-md);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  transition: transform 60ms linear;
+  animation: fade-in var(--normal) var(--ease);
+}
+
+.voice-cancel {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--control-sm);
+  height: var(--control-sm);
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: var(--hover);
+  color: var(--text-muted);
+}
+
+.voice-cancel:hover {
+  background: var(--active);
+  color: var(--text);
+}
+
+.voice-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--voice-red);
+  animation: voice-pulse 1.2s ease-in-out infinite;
+}
+
+.voice-time {
+  flex: none;
+  min-width: 2.6em;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-medium);
+}
+
+.voice-wave {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  overflow: hidden;
+}
+
+.voice-wave span {
+  flex: none;
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.75;
+  transform-origin: center;
+  transition: transform 80ms linear;
+}
+
+.voice-hint {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--text-subtle);
+  font-size: var(--text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.voice-strip.cancelling,
+.voice-strip.cancelling .voice-time,
+.voice-strip.cancelling .voice-hint {
+  color: var(--danger);
+}
+
+.voice-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0 var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--text);
+  font-size: var(--text-sm);
+  animation: fade-in var(--normal) var(--ease);
+}
+
+.voice-error button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  background: transparent;
+  color: var(--text-muted);
+}
+
+@keyframes voice-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (max-width: 640px) {
+  .voice-wave {
+    display: none;
+  }
+
+  .voice-button {
+    width: var(--control-lg);
+    height: var(--control-lg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .voice-dot {
+    animation: none;
+  }
+
+  .voice-button.holding {
+    transform: none;
+  }
+}
