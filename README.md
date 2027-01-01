@@ -179,6 +179,24 @@ difference.
 
 Leave both empty and the button stays hidden.
 
+### Personal API keys
+
+Scripts and other apps can call the platform as a person with a personal API key. Make one under
+Settings, API keys in the UI: give it a name and a lifetime (30 days, 90 days, a year or none). The
+key starts with `gly_` and is shown once; only its hash is stored. Swap it for a short access token,
+then call the other APIs with that token:
+
+```bash
+TOKEN=$(curl -s -X POST http://localhost:8084/api/v1/auth/api-keys/token \
+  -H 'Content-Type: application/json' \
+  -d '{"apiKey":"gly_..."}' | jq -r .accessToken)
+curl -s http://localhost:8083/api/v1/usage -H "Authorization: Bearer $TOKEN"
+```
+
+Tokens made from a key never carry the admin role and cannot make or revoke keys. Revoking a key
+stops it at once. `AUTH_API_KEYS_ENABLED`, `AUTH_API_KEYS_MAX_PER_USER` (default 10) and
+`AUTH_API_KEYS_MAX_LIFETIME_DAYS` (default 365) control them.
+
 ## How a document flows
 
 ```text
