@@ -13,6 +13,7 @@ import { listCollections } from "../lib/collectionsApi";
 import { listDocuments } from "../lib/documentsApi";
 import type { SearchScope } from "../lib/types";
 import { checkWatches, listWatches, markWatchSeen, stopWatching, watchQuestion, type WatchedQuestion } from "../lib/watchesApi";
+import { EmptyState } from "../components/ui/EmptyState";
 
 const MAX_QUESTION = 2000;
 
@@ -236,7 +237,11 @@ export function WatchesPage() {
           </ol>
         </section>
       ) : (
-        <p className="check-empty">You are not watching any questions yet. Watch one above, or use the eye button under any answer in a chat.</p>
+        <EmptyState
+          icon={<Eye size={18} />}
+          title="No watched questions yet"
+          hint="Watch a question above, or tap the eye under any answer in a chat. This page shows when a new upload changes its answer."
+        />
       )}
 
       {opened ? <SourceViewer citation={opened} onClose={() => setOpened(null)} /> : null}

@@ -1,4 +1,4 @@
-import { FolderPlus, LogOut, Trash2, Users } from "lucide-react";
+import { FolderPlus, Layers, LogOut, Trash2, Users } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { useAuth } from "../auth/AuthContext";
 import { CollectionSharing } from "../components/collections/CollectionSharing";
@@ -7,6 +7,7 @@ import { PageHeader } from "../components/ui/PageHeader";
 import { notifyChanged, useServerList } from "../lib/changes";
 import { createCollection, deleteCollection, listCollections, unshareCollection } from "../lib/collectionsApi";
 import { listDocuments } from "../lib/documentsApi";
+import { EmptyState } from "../components/ui/EmptyState";
 
 export function CollectionsPage() {
   const { items: allCollections, error: loadError } = useServerList("collections", listCollections);
@@ -104,7 +105,17 @@ export function CollectionsPage() {
             </article>
           ))
         ) : (
-          <div className="empty-state glass-panel">No collections yet.</div>
+          <EmptyState
+            className="glass-panel"
+            icon={<Layers size={18} />}
+            title="No collections yet"
+            hint={
+              documents.length
+                ? "Name a collection above and pick its documents, then ask across them together in chat."
+                : "Upload a few documents first, then group them here to ask across them together."
+            }
+            action={documents.length ? undefined : { label: "Go to Documents", to: "/documents" }}
+          />
         )}
       </section>
 

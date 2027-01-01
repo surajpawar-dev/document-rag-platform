@@ -1,6 +1,6 @@
 import { apiConfig } from "./config";
 import { requestJson } from "./http";
-import type { ChatSession, ConversationSearchHit, ConversationSummary, FeedbackRating, Grounding, Page, SourceChunk } from "./types";
+import type { ChatSession, ConversationSearchHit, ConversationSummary, FeedbackRating, Grounding, Page, SearchMode, SourceChunk } from "./types";
 
 const conversationsUrl = `${apiConfig.queryBase}/api/v1/conversations`;
 
@@ -14,8 +14,15 @@ interface SavedMessage {
   grounding?: Grounding;
 }
 
+interface SavedScope {
+  mode: SearchMode;
+  documentIds: string[];
+  collectionId: string | null;
+}
+
 interface ConversationDetail extends ConversationSummary {
   messages: SavedMessage[];
+  scope: SavedScope | null;
 }
 
 export async function listConversations(): Promise<ConversationSummary[]> {
@@ -35,9 +42,11 @@ export function createConversation(title?: string) {
 
 export async function getConversation(id: string): Promise<ChatSession> {
   const detail = await requestJson<ConversationDetail>(`${conversationsUrl}/${id}`);
+  const { scope, ...rest } = detail;
   return {
-    ...detail,
-    messages: detail.messages.map((message) => ({ ...message, sources: message.sources ?? [], saved: true }))
+    ...rest,
+    messages: detail.messages.map((message) => ({ ...message, sources: message.sources ?? [], saved: true })),
+    scope: scope ? { mode: scope.mode, documentIds: scope.documentIds ?? [], collectionId: scope.collectionId ?? "" } : undefined
   };
 }
 

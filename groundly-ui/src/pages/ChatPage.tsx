@@ -19,6 +19,7 @@ import { createId } from "../lib/http";
 import { streamQuery } from "../lib/queryApi";
 import type { ChatMessage as ChatMessageType, FeedbackRating, SearchScope } from "../lib/types";
 import { watchQuestion } from "../lib/watchesApi";
+import { GENERAL_SCOPE, restoreScope } from "../lib/scope";
 
 export function ChatPage() {
   const [params, setParams] = useSearchParams();
@@ -26,7 +27,8 @@ export function ChatPage() {
   const [messages, setMessages] = useState<ChatMessageType[]>([]);
   const [title, setTitle] = useState("");
   const [loadError, setLoadError] = useState("");
-  const [scope, setScope] = useState<SearchScope>({ mode: "GENERAL", documentIds: [], collectionId: "" });
+  const [scope, setScope] = useState<SearchScope>(GENERAL_SCOPE);
+  const [savedScope, setSavedScope] = useState<SearchScope | null>(null);
   const [isStreaming, setIsStreaming] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const startedHere = useRef<string | null>(null);
@@ -36,8 +38,8 @@ export function ChatPage() {
   const [awayFromLatest, setAwayFromLatest] = useState(false);
   const [sharing, setSharing] = useState(false);
   const { user } = useAuth();
-  const documents = useServerList("documents", listDocuments).items;
-  const collections = useServerList("collections", listCollections).items;
+  const { items: documents, loaded: documentsLoaded } = useServerList("documents", listDocuments);
+  const { items: collections, loaded: collectionsLoaded } = useServerList("collections", listCollections);
 
   useEffect(() => {
     if (!sessionId) {
@@ -54,6 +56,7 @@ export function ChatPage() {
         setMessages(session.messages);
         setTitle(session.title);
         setLoadError("");
+        setSavedScope(session.scope ?? null);
       })
       .catch((error: unknown) => {
         if (active) setLoadError(error instanceof Error ? error.message : "Could not open this chat.");
@@ -62,6 +65,14 @@ export function ChatPage() {
       active = false;
     };
   }, [sessionId]);
+
+  // A reopened chat asks the same place it last asked, once the documents and collections are
+  // known, so a collection or document deleted since is not picked.
+  useEffect(() => {
+    if (!savedScope || !documentsLoaded || !collectionsLoaded) return;
+    setScope(restoreScope(savedScope, documents, collections));
+    setSavedScope(null);
+  }, [savedScope, documentsLoaded, collectionsLoaded, documents, collections]);
 
   const hasMessages = messages.length > 0;
   useDocumentTitle(title.trim() || (hasMessages ? "Chat" : "New chat"));

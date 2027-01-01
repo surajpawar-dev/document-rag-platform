@@ -12,6 +12,7 @@ import { addVersion, deleteDocument, getDocument, getDocumentChunks, listDocumen
 import { importFromLink, uploadDocument } from "../lib/uploadApi";
 import { formatBytes } from "../lib/format";
 import type { ChunkRecord, DocumentRecord, FileMetadataResponse } from "../lib/types";
+import { EmptyState } from "../components/ui/EmptyState";
 
 export function DocumentsPage() {
   const { user } = useAuth();
@@ -243,7 +244,13 @@ export function DocumentsPage() {
               })
             ) : (
               <tr>
-                <td colSpan={5} className="empty-cell">No documents yet. Drop a file above to get started.</td>
+                <td colSpan={5} className="empty-cell">
+                  <EmptyState
+                    icon={<FileText size={18} />}
+                    title="No documents yet"
+                    hint="Drop a file in the box above, or add one from a link. Every answer then points to the passage it came from."
+                  />
+                </td>
               </tr>
             )}
           </tbody>

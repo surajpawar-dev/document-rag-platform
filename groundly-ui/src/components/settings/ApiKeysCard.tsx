@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { type ApiKey, apiKeyTokenUrl, createApiKey, listApiKeys, revokeApiKey } from "../../lib/apiKeysApi";
 import { ApiError } from "../../lib/http";
 import { CopyButton } from "../ui/CopyButton";
+import { EmptyState } from "../ui/EmptyState";
 
 const lifetimes = [
   { label: "30 days", days: 30 },
@@ -124,7 +125,12 @@ export function ApiKeysCard() {
           <span className="skeleton" />
         </div>
       ) : keys.length === 0 ? (
-        <p className="muted">You have no API keys yet.</p>
+        <EmptyState
+          className="is-compact"
+          icon={<KeyRound size={16} />}
+          title="No API keys yet"
+          hint="Create a key above to ask Groundly from your own scripts and tools."
+        />
       ) : (
         <ul className="api-key-list">
           {keys.map((key) => (

@@ -1009,6 +1009,20 @@ input[type="radio"] {
   display: none;
 }
 
+/* The edge with more suggestions past it fades, so a strip that runs off a phone screen reads as
+   one that scrolls. */
+.follow-ups[data-overflow="end"] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+}
+
+.follow-ups[data-overflow="start"] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 48px), transparent);
+}
+
+.follow-ups[data-overflow="both"] {
+  mask-image: linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
+
 .follow-ups button {
   flex: none;
   min-height: var(--control-sm);
@@ -2372,6 +2386,55 @@ table {
   padding: var(--space-10) var(--space-4) !important;
   color: var(--text-muted);
   text-align: center;
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+}
+
+.empty-cell .empty-state {
+  padding: var(--space-4) 0 !important;
+}
+
+.empty-state.is-compact {
+  padding: var(--space-6) var(--space-3) !important;
+}
+
+.empty-state-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-full);
+  background: var(--hover);
+  color: var(--text-muted);
+}
+
+.empty-state.is-compact .empty-state-icon {
+  width: 32px;
+  height: 32px;
+}
+
+.empty-state-title {
+  color: var(--text);
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.empty-state-hint {
+  max-width: 44ch;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+.empty-state .secondary-button {
+  margin-top: var(--space-2);
 }
 
 /* Processing status */

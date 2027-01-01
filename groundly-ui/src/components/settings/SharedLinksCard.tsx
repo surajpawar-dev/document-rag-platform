@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { ApiError } from "../../lib/http";
 import { listShares, removeShare, shareLinkUrl, type ShareLink } from "../../lib/sharesApi";
 import { CopyButton } from "../ui/CopyButton";
+import { EmptyState } from "../ui/EmptyState";
 
 function when(value: string) {
   return new Date(value).toLocaleDateString([], { dateStyle: "medium" });
@@ -53,7 +54,12 @@ export function SharedLinksCard() {
           <span className="skeleton" />
         </div>
       ) : links.length === 0 ? (
-        <p className="muted">You haven't shared any chats yet.</p>
+        <EmptyState
+          className="is-compact"
+          icon={<Globe size={16} />}
+          title="No shared chats yet"
+          hint="Open a chat and choose Share at the top to make a read-only link."
+        />
       ) : (
         <ul className="api-key-list">
           {links.map((link) => {

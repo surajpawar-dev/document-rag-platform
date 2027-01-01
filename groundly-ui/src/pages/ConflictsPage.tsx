@@ -12,6 +12,7 @@ import { listCollections } from "../lib/collectionsApi";
 import { conflictReport, findConflicts, kindLabels, sideName, type ConflictReport, type ConflictSide } from "../lib/conflictsApi";
 import { listDocuments } from "../lib/documentsApi";
 import type { SearchScope } from "../lib/types";
+import { EmptyState } from "../components/ui/EmptyState";
 
 function citationOf(side: ConflictSide): Citation {
   return {
@@ -112,7 +113,14 @@ export function ConflictsPage() {
         </div>
       ) : null}
 
-      {report ? (
+      {report && report.documentsChecked < 2 ? (
+        <EmptyState
+          icon={<GitCompareArrows size={18} />}
+          title="Nothing to compare yet"
+          hint="Upload at least two documents, and this page shows where they say different things."
+          action={{ label: "Go to Documents", to: "/documents" }}
+        />
+      ) : report ? (
         <section className="check-results" aria-live="polite" aria-label="Conflicts found">
           <p className="conflict-summary">
             {report.conflicts.length ? (
@@ -145,8 +153,6 @@ export function ConflictsPage() {
                 </li>
               ))}
             </ol>
-          ) : report.documentsChecked < 2 ? (
-            <p className="check-empty">Upload at least two documents to compare them.</p>
           ) : null}
         </section>
       ) : searching ? (

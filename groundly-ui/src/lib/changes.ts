@@ -13,6 +13,7 @@ export function notifyChanged(kind: ChangeKind) {
 export function useServerList<T>(kind: ChangeKind, load: () => Promise<T[]>) {
   const [items, setItems] = useState<T[]>([]);
   const [error, setError] = useState("");
+  const [loaded, setLoaded] = useState(false);
   const [version, setVersion] = useState(0);
 
   useEffect(() => {
@@ -30,9 +31,12 @@ export function useServerList<T>(kind: ChangeKind, load: () => Promise<T[]>) {
         if (!active) return;
         setItems(next);
         setError("");
+        setLoaded(true);
       })
       .catch((loadError: unknown) => {
-        if (active) setError(loadError instanceof Error ? loadError.message : "Could not load this list.");
+        if (!active) return;
+        setError(loadError instanceof Error ? loadError.message : "Could not load this list.");
+        setLoaded(true);
       });
     return () => {
       active = false;
@@ -41,5 +45,5 @@ export function useServerList<T>(kind: ChangeKind, load: () => Promise<T[]>) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kind, version]);
 
-  return { items, setItems, error };
+  return { items, setItems, error, loaded };
 }

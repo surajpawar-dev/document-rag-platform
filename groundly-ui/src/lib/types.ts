@@ -23,6 +23,8 @@ export interface BackendQueryRequest {
   includeSources?: boolean;
   conversationId?: string;
   fresh?: boolean;
+  /** The collection the documents came from, so a saved chat reopens on it. */
+  collectionId?: string;
 }
 
 export interface SourceChunk {
@@ -105,6 +107,8 @@ export interface ConversationSearchHit {
 
 export interface ChatSession extends ConversationSummary {
   messages: ChatMessage[];
+  /** Where the chat last looked for its answers; missing for chats saved before this was kept. */
+  scope?: SearchScope;
 }
 
 export interface Page<T> {
