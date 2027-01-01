@@ -5,6 +5,8 @@ import { ErrorBoundary } from "../ui/ErrorBoundary";
 import { IconButton } from "../ui/IconButton";
 import { PageLoading } from "../ui/PageLoading";
 import { Sidebar } from "./Sidebar";
+import { CiteMark } from "../brand/CiteMark";
+import { Wordmark } from "../brand/Wordmark";
 
 const FOLDED_KEY = "groundly.sidebar-folded";
 /** Below this width the menu slides over the page instead of sitting beside it. */
@@ -51,7 +53,10 @@ export function AppShell() {
           <IconButton label="Open menu" aria-controls="app-sidebar" aria-expanded={drawerOpen} onClick={openMenu}>
             <Menu size={19} />
           </IconButton>
-          <span className="top-bar-title">Groundly</span>
+          <span className="top-bar-title">
+            <CiteMark size={22} />
+            <Wordmark height={19} />
+          </span>
           <IconButton label="New chat" onClick={() => navigate("/chat")}>
             <SquarePen size={18} />
           </IconButton>

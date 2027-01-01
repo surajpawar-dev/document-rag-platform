@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/brand/groundly-logo-dark.svg" />
-    <img src="docs/brand/groundly-logo-light.svg" alt="Groundly" width="232" height="56" />
+    <img src="docs/brand/groundly-logo-light.svg" alt="Groundly" height="58" />
   </picture>
 </p>
 
@@ -228,8 +228,8 @@ stops it at once. `AUTH_API_KEYS_ENABLED`, `AUTH_API_KEYS_MAX_PER_USER` (default
 
 The mark is a source dot held in citation brackets, because every answer points back to where it
 came from. While a question runs, the brackets open and the dot becomes three typing dots, then it
-settles back to the still mark as the answer starts streaming. Light and dark versions of the mark
-and the full logo are in `docs/brand/`, and the app icons and favicon are in `groundly-ui/public/`.
+settles back to the still mark as the answer starts streaming. The name is drawn with the o as the same cite dot.
+Light and dark versions of the mark, the name and the full logo are in `docs/brand/`, and the app icons and favicon are in `groundly-ui/public/`.
 
 ## How a document flows
 

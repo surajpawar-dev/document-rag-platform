@@ -1,4 +1,5 @@
 import { CiteMark } from "../components/brand/CiteMark";
+import { Wordmark } from "../components/brand/Wordmark";
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
@@ -61,7 +62,9 @@ export function LoginPage() {
           <span className="brand-mark" aria-hidden="true">
             <CiteMark size={30} />
           </span>
-          <span className="brand-name">Groundly</span>
+          <span className="brand-name">
+            <Wordmark height={24} />
+          </span>
         </div>
         <div className="auth-title">
           <h1>{mode === "register" ? "Create your account" : "Welcome back"}</h1>

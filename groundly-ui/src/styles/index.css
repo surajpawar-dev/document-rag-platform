@@ -449,10 +449,12 @@ input[type="radio"] {
 }
 
 .top-bar-title {
+  display: flex;
   flex: 1;
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  text-align: center;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  color: var(--text);
 }
 
 .sidebar-folded .top-bar {
@@ -460,6 +462,7 @@ input[type="radio"] {
 }
 
 .sidebar-folded .top-bar-title {
+  justify-content: flex-start;
   text-align: left;
 }
 
@@ -511,6 +514,22 @@ input[type="radio"] {
 .brand-mark {
   width: 28px;
   height: 28px;
+}
+
+/* The Groundly name */
+
+.wordmark {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.wordmark-ink {
+  fill: currentColor;
+}
+
+.wordmark-dot {
+  fill: var(--brand-dot);
 }
 
 /* The Groundly mark */
@@ -567,6 +586,9 @@ input[type="radio"] {
 @keyframes cite-fade { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
 
 .brand-name {
+  display: flex;
+  align-items: center;
+  color: var(--text);
   overflow: hidden;
   font-size: var(--text-md);
   font-weight: var(--weight-semibold);
@@ -3329,6 +3351,7 @@ table {
   }
 
   .sidebar-folded .top-bar-title {
+    justify-content: center;
     text-align: center;
   }
 

@@ -1,6 +1,7 @@
 import { Database, FileText, LogOut, MessagesSquare, Moon, PanelLeftClose, Settings, SquarePen, Sun } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CiteMark } from "../brand/CiteMark";
+import { Wordmark } from "../brand/Wordmark";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
 import { useTheme } from "../../hooks/useTheme";
@@ -60,7 +61,9 @@ export function Sidebar({ onClose }: SidebarProps) {
           <span className="brand-mark" aria-hidden="true">
             <CiteMark size={26} />
           </span>
-          <span className="brand-name">Groundly</span>
+          <span className="brand-name">
+            <Wordmark height={19} />
+          </span>
         </Link>
         <IconButton label="Close menu" className="sidebar-close" onClick={onClose}>
           <PanelLeftClose size={18} />
