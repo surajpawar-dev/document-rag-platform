@@ -1,4 +1,4 @@
-import { Database, FileText, LogOut, MessagesSquare, Moon, PanelLeftClose, Settings, SquarePen, Sun } from "lucide-react";
+import { Database, FileText, LogOut, MessagesSquare, Moon, PanelLeftClose, Settings, ShieldCheck, SquarePen, Sun } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CiteMark } from "../brand/CiteMark";
 import { Wordmark } from "../brand/Wordmark";
@@ -15,6 +15,7 @@ import { ChatSearchBox, ChatSearchResults } from "./ChatSearch";
 const RECENT_CHATS = 40;
 
 const pages = [
+  { to: "/check", label: "Check claims", icon: ShieldCheck },
   { to: "/documents", label: "Documents", icon: FileText },
   { to: "/collections", label: "Collections", icon: Database },
   { to: "/settings", label: "Settings", icon: Settings }

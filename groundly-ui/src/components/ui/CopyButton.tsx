@@ -11,10 +11,12 @@ interface CopyButtonProps {
   label?: string;
   /** Shows the word next to the icon, as the code block header does. */
   showText?: boolean;
+  /** The words shown beside the icon with showText; short by default, like a code block's Copy. */
+  shownLabel?: string;
   className?: string;
 }
 
-export function CopyButton({ text, label = "Copy", showText = false, className = "icon-button" }: CopyButtonProps) {
+export function CopyButton({ text, label = "Copy", showText = false, shownLabel = "Copy", className = "icon-button" }: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export function CopyButton({ text, label = "Copy", showText = false, className =
       onClick={() => void copyText(text).then(setCopied)}
     >
       {copied ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />}
-      {showText ? <span>{copied ? "Copied" : "Copy"}</span> : null}
+      {showText ? <span>{copied ? "Copied" : shownLabel}</span> : null}
     </button>
   );
 }

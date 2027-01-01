@@ -2,6 +2,7 @@ import type { SourceChunk } from "./types";
 
 /** One numbered source of an answer: a page of a file, or one passage of a file without pages. */
 export interface Citation {
+  /** The number the answer cites it by; 0 for a source shown outside an answer. */
   number: number;
   documentId: string;
   fileName: string;

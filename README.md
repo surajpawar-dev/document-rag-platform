@@ -268,6 +268,15 @@ answer, and that reply is not reused, so the next upload can answer it. The scor
 saved chats and share links and goes into the Markdown and PDF exports. How it is worked out is in
 the query service README.
 
+### Check claims
+
+The **Check claims** page takes a pasted paragraph, report or email and checks every sentence
+against your documents (all of them, picked ones, or a collection). The text comes back marked:
+green for supported, red for contradicted, a dashed line for not found. Each result shows why
+("The document says 3, not 5."), the closest sentence from the document, and a link that opens the
+passage. The counts at the top filter the list, and **Copy report** puts a plain-text summary on
+the clipboard to paste into an email or a review.
+
 ### The Groundly mark
 
 The mark is a source dot held in citation brackets, because every answer points back to where it

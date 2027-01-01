@@ -17,6 +17,8 @@ interface ScopeSelectorProps {
   documents: DocumentRecord[];
   collections: CollectionRecord[];
   onChange: (scope: SearchScope) => void;
+  /** Leaves out the answer-without-documents choice, for pages that always search. */
+  documentsOnly?: boolean;
 }
 
 function summaryOf(scope: SearchScope, documents: DocumentRecord[], collections: CollectionRecord[]) {
@@ -35,7 +37,7 @@ function summaryOf(scope: SearchScope, documents: DocumentRecord[], collections:
 }
 
 /** A small menu in the question box that chooses what the question searches. */
-export function ScopeSelector({ scope, documents, collections, onChange }: ScopeSelectorProps) {
+export function ScopeSelector({ scope, documents, collections, onChange, documentsOnly = false }: ScopeSelectorProps) {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const root = useRef<HTMLDivElement>(null);
@@ -69,6 +71,7 @@ export function ScopeSelector({ scope, documents, collections, onChange }: Scope
     if (mode === "GENERAL" || mode === "ALL_DOCUMENTS") setOpen(false);
   };
 
+  const shownModes = documentsOnly ? modes.filter((mode) => mode.value !== "GENERAL") : modes;
   const current = modes.find((mode) => mode.value === scope.mode) ?? modes[0];
   const CurrentIcon = current.icon;
   const needle = filter.trim().toLowerCase();
@@ -94,7 +97,7 @@ export function ScopeSelector({ scope, documents, collections, onChange }: Scope
       {open ? (
         <div className="scope-menu" id={menuId} role="dialog" aria-label="What to search">
           <div className="scope-modes" role="group" aria-label="Search in">
-            {modes.map((mode) => {
+            {shownModes.map((mode) => {
               const Icon = mode.icon;
               const active = scope.mode === mode.value;
               return (

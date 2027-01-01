@@ -5,6 +5,7 @@ import { AppShell } from "./components/layout/AppShell";
 import { PageLoading } from "./components/ui/PageLoading";
 
 // Each page loads when it is first opened, so the sign-in page does not wait for the rest.
+const CheckPage = lazy(() => import("./pages/CheckPage").then((module) => ({ default: module.CheckPage })));
 const ChatPage = lazy(() => import("./pages/ChatPage").then((module) => ({ default: module.ChatPage })));
 const CollectionsPage = lazy(() => import("./pages/CollectionsPage").then((module) => ({ default: module.CollectionsPage })));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage").then((module) => ({ default: module.DocumentsPage })));
@@ -29,6 +30,7 @@ export default function App() {
         >
           <Route index element={<Navigate to="/chat" replace />} />
           <Route path="/chat" element={<ChatPage />} />
+          <Route path="/check" element={<CheckPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
           <Route path="/collections" element={<CollectionsPage />} />
           <Route path="/settings" element={<SettingsPage />} />

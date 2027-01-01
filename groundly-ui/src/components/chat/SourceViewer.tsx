@@ -91,12 +91,12 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
         className="source-viewer glass-panel"
         role="dialog"
         aria-modal="true"
-        aria-label={`Source ${citation.number}: ${citation.fileName}`}
+        aria-label={citation.number ? `Source ${citation.number}: ${citation.fileName}` : `Source: ${citation.fileName}`}
         onClick={(event) => event.stopPropagation()}
       >
         <header className="viewer-header">
           <div>
-            <span className="cite-number">{citation.number}</span>
+            {citation.number ? <span className="cite-number">{citation.number}</span> : null}
             <strong>{citation.fileName}</strong>
             <span className="viewer-where">{where}</span>
           </div>
