@@ -56,6 +56,7 @@ export const ChatComposer = forwardRef<ChatComposerHandle, ChatComposerProps>(fu
   return (
     <form className="composer" onSubmit={submit}>
       <textarea
+        dir="auto"
         ref={box}
         rows={1}
         value={question}

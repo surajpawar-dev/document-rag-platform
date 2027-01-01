@@ -38,7 +38,7 @@ function UserMessage({ message }: { message: ChatMessageType }) {
   return (
     <article className="message user">
       <div className="message-content">
-        <div className="user-bubble">{message.content}</div>
+        <div className="user-bubble" dir="auto">{message.content}</div>
         <div className="message-actions">
           <CopyButton text={message.content} label="Copy question" />
         </div>

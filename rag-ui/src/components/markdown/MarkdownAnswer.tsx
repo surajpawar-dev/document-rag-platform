@@ -50,7 +50,7 @@ export function MarkdownAnswer({ content, components, streaming }: MarkdownAnswe
   );
 
   return (
-    <div className={`prose${streaming ? " is-streaming" : ""}`}>
+    <div className={`prose${streaming ? " is-streaming" : ""}`} dir="auto">
       <ReactMarkdown remarkPlugins={[remarkGfm]} components={renderers}>
         {content}
       </ReactMarkdown>
