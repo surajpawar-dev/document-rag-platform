@@ -1,5 +1,6 @@
 import { groupCitations, type Citation } from "./citations";
 import type { ChatMessage } from "./types";
+import { groundingLine } from "./grounding";
 
 /** The longest passage excerpt kept with each source in an export. */
 const EXCERPT_LENGTH = 280;
@@ -67,6 +68,8 @@ export function chatToMarkdown({ title, messages, exportedAt }: ExportedChat) {
       continue;
     }
     lines.push(message.content.trim(), "");
+    const grounding = message.role === "assistant" ? groundingLine(message.grounding) : undefined;
+    if (grounding) lines.push(`_${grounding}_`, "");
     const citations = citationsOf(message);
     if (citations.length) {
       lines.push("**Sources**", "");

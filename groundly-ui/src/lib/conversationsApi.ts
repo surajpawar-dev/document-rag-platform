@@ -1,6 +1,6 @@
 import { apiConfig } from "./config";
 import { requestJson } from "./http";
-import type { ChatSession, ConversationSearchHit, ConversationSummary, FeedbackRating, Page, SourceChunk } from "./types";
+import type { ChatSession, ConversationSearchHit, ConversationSummary, FeedbackRating, Grounding, Page, SourceChunk } from "./types";
 
 const conversationsUrl = `${apiConfig.queryBase}/api/v1/conversations`;
 
@@ -11,6 +11,7 @@ interface SavedMessage {
   sources: SourceChunk[];
   createdAt: string;
   feedback?: FeedbackRating;
+  grounding?: Grounding;
 }
 
 interface ConversationDetail extends ConversationSummary {

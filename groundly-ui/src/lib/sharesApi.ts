@@ -1,6 +1,6 @@
 import { apiConfig } from "./config";
 import { ApiError, requestJson } from "./http";
-import type { ConversationSummary, SourceChunk } from "./types";
+import type { ConversationSummary, Grounding, SourceChunk } from "./types";
 
 /** Who can open a share link. */
 export type ShareAudience = "ANYONE" | "SIGNED_IN";
@@ -24,6 +24,7 @@ export interface SharedMessage {
   content: string;
   sources: SourceChunk[] | null;
   createdAt: string;
+  grounding?: Grounding;
 }
 
 /** What someone who opens a share link sees. */

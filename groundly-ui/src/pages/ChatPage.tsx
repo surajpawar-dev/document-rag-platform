@@ -170,7 +170,7 @@ export function ChatPage() {
         (event) => {
           if (event.type === "token") updateAnswer(answerId, (message) => ({ ...message, content: message.content + (event.content ?? "") }));
           if (event.type === "sources") updateAnswer(answerId, (message) => ({ ...message, sources: event.sources ?? [] }));
-          if (event.type === "done") updateAnswer(answerId, (message) => ({ ...message, id: event.messageId ?? message.id, saved: Boolean(event.messageId), savedAt: event.savedAt, isStreaming: false }));
+          if (event.type === "done") updateAnswer(answerId, (message) => ({ ...message, id: event.messageId ?? message.id, saved: Boolean(event.messageId), savedAt: event.savedAt, grounding: event.grounding, isStreaming: false }));
         },
         abortController.signal
       );

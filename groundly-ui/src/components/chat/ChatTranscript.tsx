@@ -1,6 +1,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { citationPlace, citationsOf, excerpt, exportableMessages, formatWhen, type ExportedChat } from "../../lib/chatExport";
+import { groundingLine } from "../../lib/grounding";
 
 // Print styles for the PDF. Kept here rather than in the app's stylesheet, since the print frame
 // does not load it.
@@ -18,6 +19,7 @@ const PRINT_STYLES = `
   .body table { border-collapse: collapse; }
   .body th, .body td { border: 1px solid #ccc; padding: 3pt 6pt; }
   .error { color: #b42318; font-style: italic; }
+  .grounding { color: #555; font-size: 12px; font-style: italic; }
   .sources { margin-top: 6pt; font-size: 9pt; }
   .sources h2 { font-size: 9pt; text-transform: uppercase; letter-spacing: 0.04em; color: #555; margin: 0 0 3pt; }
   .sources ol { margin: 0; padding-left: 16pt; }
@@ -54,6 +56,7 @@ export function ChatTranscript({ title, messages, exportedAt }: ExportedChat) {
                   <ReactMarkdown remarkPlugins={[remarkGfm]}>{message.content}</ReactMarkdown>
                 </div>
               )}
+              {message.role === "assistant" && groundingLine(message.grounding) ? <p className="grounding">{groundingLine(message.grounding)}</p> : null}
               {citations.length ? (
                 <div className="sources">
                   <h2>Sources</h2>

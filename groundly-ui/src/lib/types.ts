@@ -43,6 +43,19 @@ export interface ChunkRecord {
   pageNumber?: number | null;
 }
 
+export type GroundingLevel = "STRONG" | "PARTIAL" | "WEAK" | "NOT_FOUND" | "NOT_CHECKED";
+
+/** How well the documents back an answer. */
+export interface Grounding {
+  /** 0 to 100; missing when the answer could not be checked. */
+  score?: number;
+  level: GroundingLevel;
+  supportedSentences: number;
+  checkedSentences: number;
+  /** Up to three sentences the documents do not back. */
+  unsupported?: string[];
+}
+
 export interface QueryStreamEvent {
   type: "token" | "sources" | "done" | string;
   content?: string | null;
@@ -51,6 +64,8 @@ export interface QueryStreamEvent {
   messageId?: string;
   /** Set when the answer is a saved one given again for a repeat question: when it was first given. */
   savedAt?: string;
+  /** On the done event of an answer from the documents, how well they back it. */
+  grounding?: Grounding;
 }
 
 export type FeedbackRating = "UP" | "DOWN";
@@ -68,6 +83,8 @@ export interface ChatMessage {
   feedback?: FeedbackRating;
   /** When the answer was first given, for an answer given again for a repeat question. */
   savedAt?: string;
+  /** How well the documents back the answer. */
+  grounding?: Grounding;
 }
 
 export interface ConversationSummary {

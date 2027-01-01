@@ -4111,3 +4111,133 @@ table {
     width: 100%;
   }
 }
+
+/* ==========================================================================
+   Grounding: how well the documents back an answer
+   ========================================================================== */
+
+.grounding {
+  --grounding-color: var(--success);
+  --grounding-soft: var(--success-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid color-mix(in srgb, var(--grounding-color) 28%, transparent);
+  border-radius: var(--radius-md);
+  background: var(--grounding-soft);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.grounding-partial {
+  --grounding-color: var(--warning);
+  --grounding-soft: var(--warning-soft);
+}
+
+.grounding-weak {
+  --grounding-color: var(--danger);
+  --grounding-soft: var(--danger-soft);
+}
+
+.grounding-not-found {
+  --grounding-color: var(--text-subtle);
+  --grounding-soft: var(--hover);
+}
+
+.grounding-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.grounding-icon {
+  flex: none;
+  color: var(--grounding-color);
+}
+
+.grounding-label {
+  color: var(--text);
+  font-weight: var(--weight-medium);
+}
+
+.grounding-meter {
+  position: relative;
+  width: 64px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: var(--border-strong);
+}
+
+.grounding-meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--grounding-color);
+  transition: width var(--normal) var(--ease);
+}
+
+.grounding-score {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.grounding-detail {
+  color: var(--text-subtle);
+}
+
+.grounding-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 2px var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.grounding-toggle:hover {
+  background: var(--hover);
+  color: var(--text);
+}
+
+.grounding-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--focus);
+}
+
+.grounding-toggle .flipped {
+  transform: rotate(180deg);
+}
+
+.grounding-warning {
+  margin: 0;
+  color: var(--text);
+}
+
+.grounding-unsupported {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  color: var(--text-muted);
+}
+
+.grounding-unsupported li::marker {
+  color: var(--grounding-color);
+}
+
+@media (max-width: 640px) {
+  .grounding-detail {
+    flex-basis: 100%;
+    order: 5;
+  }
+}

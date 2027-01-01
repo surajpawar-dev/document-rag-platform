@@ -7,6 +7,7 @@ import type { ChatMessage as ChatMessageType, FeedbackRating } from "../../lib/t
 import { MarkdownAnswer } from "../markdown/MarkdownAnswer";
 import { CopyButton } from "../ui/CopyButton";
 import { AnswerFeedback } from "./AnswerFeedback";
+import { GroundingBadge } from "./GroundingBadge";
 import { SourceCitations } from "./SourceCitations";
 import { SourceViewer } from "./SourceViewer";
 
@@ -97,6 +98,7 @@ function AssistantMessage({ message, onRate, onAskAgain }: ChatMessageProps) {
             ) : null}
           </div>
         ) : null}
+        {message.grounding && !message.isStreaming ? <GroundingBadge grounding={message.grounding} /> : null}
         {citations.length && !message.isStreaming ? <SourceCitations citations={citations} onOpen={setOpened} /> : null}
         {finished ? (
           <div className="message-actions">

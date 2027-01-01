@@ -257,6 +257,17 @@ link shows the chat as it was when shared; newer messages stay private until "Up
 pressed. A visitor who is signed in can press "Continue this chat" to get their own copy and keep
 asking. Settings, Shared links lists every link with a way to copy, open or stop sharing it.
 
+### Grounding score
+
+Every answer from the documents shows how well they back it, under the answer: "Backed by your
+documents", "Partly backed" or "Weakly backed", with a 0 to 100 meter and how many sentences were
+found in the sources. A tap on "What isn't backed" lists the sentences the sources don't support,
+and a weak answer carries a plain warning to treat it as a guess. When nothing in the documents is
+about the question, Groundly says "I couldn't find this in your documents" instead of making up an
+answer, and that reply is not reused, so the next upload can answer it. The score is kept with
+saved chats and share links and goes into the Markdown and PDF exports. How it is worked out is in
+the query service README.
+
 ### The Groundly mark
 
 The mark is a source dot held in citation brackets, because every answer points back to where it
