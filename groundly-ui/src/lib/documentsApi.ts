@@ -53,7 +53,7 @@ export async function openDocumentFile(documentId: string) {
     throw new ApiError(problem.message, response.status, problem);
   }
   const blob = await response.blob();
-  return { url: URL.createObjectURL(blob), type: blob.type };
+  return { url: URL.createObjectURL(blob), type: blob.type, blob };
 }
 
 /** Your documents, newest first. */

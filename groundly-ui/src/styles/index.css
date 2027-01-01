@@ -5297,6 +5297,130 @@ a.link-button,
   min-height: 0;
 }
 
+/* The original Word file, web page or text file, open at the cited passage. */
+.source-viewer:has(.original-file) {
+  height: min(84vh, 900px);
+}
+
+.original-file {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 0;
+}
+
+.original-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--control-sm);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.original-steps {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.original-page,
+.original-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.original-frame {
+  background: #fff;
+}
+
+.original-page {
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-5) var(--space-6);
+  background: var(--surface);
+  font-size: var(--text-md);
+  line-height: var(--leading-normal);
+  animation: fade-in 180ms var(--ease-out) both;
+}
+
+.original-page.is-word > * + * {
+  margin-top: var(--space-3);
+}
+
+.original-page.is-word h2,
+.original-page.is-word h3,
+.original-page.is-word h4 {
+  margin-top: var(--space-5);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.original-page.is-word h2 {
+  font-size: var(--text-xl);
+}
+
+.original-page.is-word h3 {
+  font-size: var(--text-lg);
+}
+
+.original-page.is-word ul {
+  padding-left: var(--space-5);
+  list-style: disc;
+}
+
+.original-page.is-word table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.original-page.is-word td {
+  padding: var(--space-2);
+  border: 1px solid var(--border-strong);
+  vertical-align: top;
+}
+
+.original-plain {
+  margin: 0;
+  font-family: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* Every cited passage is marked; the one being looked at is marked more strongly. */
+.passage-mark {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--mark) 45%, transparent);
+  color: inherit;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-color var(--normal) var(--ease);
+}
+
+.passage-mark.is-current {
+  background: var(--mark);
+}
+
+.viewer-download {
+  color: var(--link);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .source-viewer:has(.original-file) {
+    height: 88dvh;
+  }
+
+  .original-page {
+    padding: var(--space-4);
+  }
+}
+
 @media (max-width: 640px) {
   .source-viewer:has(.viewer-file) {
     height: 88dvh;

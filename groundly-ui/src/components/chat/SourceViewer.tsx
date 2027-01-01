@@ -2,9 +2,11 @@ import { FileText, X } from "lucide-react";
 import { type AnimationEvent, type PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Citation } from "../../lib/citations";
 import { openDocumentFile } from "../../lib/documentsApi";
+import { originalKindOf } from "../../lib/originalKind";
 import { loadPage } from "../../lib/pageCache";
 import type { ChunkRecord } from "../../lib/types";
 import { IconButton } from "../ui/IconButton";
+import { OriginalFile } from "./OriginalFile";
 
 interface SourceViewerProps {
   citation: Citation;
@@ -28,7 +30,7 @@ const CLOSE_FALLBACK_MS = 360;
  */
 export function SourceViewer({ citation, onClose }: SourceViewerProps) {
   const [pageChunks, setPageChunks] = useState<ChunkRecord[] | null>(null);
-  const [file, setFile] = useState<{ url: string; type: string } | null>(null);
+  const [file, setFile] = useState<{ url: string; type: string; blob: Blob } | null>(null);
   const [fileError, setFileError] = useState("");
   const [loadingFile, setLoadingFile] = useState(false);
   const [closing, setClosing] = useState(false);
@@ -142,7 +144,8 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
     }
   };
 
-  const isPdf = file?.type === "application/pdf";
+  const kind = file ? originalKindOf(file.type, citation.fileName) : null;
+  const passageTexts = useMemo(() => citation.passages.map((passage) => passage.content), [citation.passages]);
   const where = citation.page === undefined ? "Cited passage" : `Page ${citation.page}`;
   const waitingForPage = citation.page !== undefined && pageChunks === null && !citation.shared;
 
@@ -171,12 +174,14 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
         </header>
 
         {file ? (
-          isPdf ? (
+          kind === "pdf" ? (
             <iframe
               className="viewer-file"
               title={citation.fileName}
               src={citation.page === undefined ? file.url : `${file.url}#page=${citation.page}`}
             />
+          ) : kind ? (
+            <OriginalFile kind={kind} blob={file.blob} fileName={citation.fileName} passages={passageTexts} />
           ) : (
             <p className="viewer-note">
               This file type opens outside the page.{" "}
@@ -207,9 +212,16 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
           {citation.shared ? (
             <span className="viewer-note">Only the quoted passage is shared. The file stays with its owner.</span>
           ) : file ? (
-            <button type="button" className="secondary-button" onClick={() => setFile(null)}>
-              Show the cited text
-            </button>
+            <>
+              {kind && kind !== "pdf" ? (
+                <a className="viewer-download" href={file.url} download={citation.fileName}>
+                  Download
+                </a>
+              ) : null}
+              <button type="button" className="secondary-button" onClick={() => setFile(null)}>
+                Show the cited text
+              </button>
+            </>
           ) : (
             <button type="button" className="secondary-button" disabled={loadingFile} onClick={() => void showFile()}>
               <FileText size={16} />
