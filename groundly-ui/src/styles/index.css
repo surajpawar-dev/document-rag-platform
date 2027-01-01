@@ -1595,6 +1595,8 @@ input[type="radio"] {
   border-bottom: 1px solid var(--border);
   text-align: left;
   vertical-align: top;
+  /* Whole words keep a column wide enough to read; a wide table scrolls sideways instead. */
+  overflow-wrap: normal;
 }
 
 .prose th {
