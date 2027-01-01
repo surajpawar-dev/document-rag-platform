@@ -1,6 +1,7 @@
 import { readProblem } from "./problem";
 import { apiConfig } from "./config";
 import { type SendOptions, type SentResponse, sendWithProgress } from "./sendWithProgress";
+import { markSplashDue } from "./splash";
 
 export interface AuthUser {
   id: string;
@@ -120,6 +121,7 @@ export async function fetchAuthSettings(): Promise<AuthSettings> {
 export async function login(email: string, password: string) {
   const tokens = await postJson<TokenResponse>("/login", { email, password });
   storeTokens(tokens);
+  markSplashDue();
   return tokens.user;
 }
 
@@ -137,6 +139,7 @@ export function googleSignInUrl(redirectPath: string) {
 export async function exchangeGoogleCode(code: string) {
   const result = await postJson<{ tokens: TokenResponse; redirectPath: string }>("/google/exchange", { code });
   storeTokens(result.tokens);
+  markSplashDue();
   return result.redirectPath;
 }
 

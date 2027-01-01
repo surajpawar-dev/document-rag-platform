@@ -8,7 +8,9 @@ import { PageLoading } from "../ui/PageLoading";
 import { Sidebar } from "./Sidebar";
 import { CiteMark } from "../brand/CiteMark";
 import { markSizeFor } from "../brand/brandSize";
+import { SignInSplash } from "../brand/SignInSplash";
 import { Wordmark } from "../brand/Wordmark";
+import { clearSplashDue, isSplashDue } from "../../lib/splash";
 
 /** Height of the name's capitals in the phone top bar; the mark is sized to match. */
 const BRAND_CAPS = 14;
@@ -22,7 +24,15 @@ export function AppShell() {
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [folded, setFolded] = useState(() => localStorage.getItem(FOLDED_KEY) === "true");
+  const [splashShown, setSplashShown] = useState(isSplashDue);
   useWatchChecks();
+
+  // The splash plays once per sign-in, so a reload after it does not play it again.
+  useEffect(() => {
+    if (splashShown) clearSplashDue();
+  }, [splashShown]);
+
+  const hideSplash = useCallback(() => setSplashShown(false), []);
 
   useEffect(() => {
     localStorage.setItem(FOLDED_KEY, String(folded));
@@ -74,6 +84,7 @@ export function AppShell() {
           </Suspense>
         </ErrorBoundary>
       </main>
+      {splashShown && <SignInSplash onDone={hideSplash} />}
     </div>
   );
 }
