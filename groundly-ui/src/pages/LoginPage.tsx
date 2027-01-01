@@ -1,9 +1,13 @@
 import { CiteMark } from "../components/brand/CiteMark";
+import { markSizeFor } from "../components/brand/brandSize";
 import { Wordmark } from "../components/brand/Wordmark";
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { googleSignInUrl } from "../lib/auth";
+
+/** Height of the name's capitals on the sign-in card; the mark is sized to match. */
+const BRAND_CAPS = 17;
 
 const googleErrors: Record<string, string> = {
   google_cancelled: "Google sign-in was cancelled.",
@@ -60,10 +64,10 @@ export function LoginPage() {
       <form className="auth-card glass-panel" onSubmit={submit}>
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            <CiteMark size={30} />
+            <CiteMark size={markSizeFor(BRAND_CAPS)} />
           </span>
           <span className="brand-name">
-            <Wordmark height={24} />
+            <Wordmark capHeight={BRAND_CAPS} />
           </span>
         </div>
         <div className="auth-title">

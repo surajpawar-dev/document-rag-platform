@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
 import { CiteMark } from "../components/brand/CiteMark";
+import { markSizeFor } from "../components/brand/brandSize";
 import { Wordmark } from "../components/brand/Wordmark";
 import { ChatMessage } from "../components/chat/ChatMessage";
 import { PageLoading } from "../components/ui/PageLoading";
@@ -11,6 +12,9 @@ import { notifyChanged } from "../lib/changes";
 import { ApiError } from "../lib/http";
 import { continueSharedChat, openSharedChat, type SharedChat } from "../lib/sharesApi";
 import type { ChatMessage as ChatMessageType } from "../lib/types";
+
+/** Height of the name's capitals on a shared chat; the mark is sized to match. */
+const BRAND_CAPS = 13;
 
 type Problem = "missing" | "sign-in" | "other";
 
@@ -95,8 +99,8 @@ export function SharedChatPage() {
   const header = (
     <header className="shared-top">
       <Link to="/" className="shared-brand" aria-label="Groundly home">
-        <CiteMark size={24} />
-        <Wordmark height={17} />
+        <CiteMark size={markSizeFor(BRAND_CAPS)} />
+        <Wordmark capHeight={BRAND_CAPS} />
       </Link>
       {user ? (
         <Link to="/chat" className="secondary-button compact">

@@ -1,6 +1,7 @@
 import { Database, FileText, GitCompareArrows, LogOut, MessagesSquare, Moon, PanelLeftClose, Settings, ShieldCheck, SquarePen, Sun } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CiteMark } from "../brand/CiteMark";
+import { markSizeFor } from "../brand/brandSize";
 import { Wordmark } from "../brand/Wordmark";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth/AuthContext";
@@ -10,6 +11,9 @@ import { groupChatsByDay } from "../../lib/chatGroups";
 import { listConversations } from "../../lib/conversationsApi";
 import { IconButton } from "../ui/IconButton";
 import { ChatSearchBox, ChatSearchResults } from "./ChatSearch";
+
+/** Height of the name's capitals in the menu; the mark is sized to match. */
+const BRAND_CAPS = 14;
 
 /** How many recent chats the list shows. */
 const RECENT_CHATS = 40;
@@ -61,10 +65,10 @@ export function Sidebar({ onClose }: SidebarProps) {
       <div className="sidebar-top">
         <Link to="/chat" className="brand" aria-label="Groundly, new chat">
           <span className="brand-mark" aria-hidden="true">
-            <CiteMark size={26} />
+            <CiteMark size={markSizeFor(BRAND_CAPS)} />
           </span>
           <span className="brand-name">
-            <Wordmark height={19} />
+            <Wordmark capHeight={BRAND_CAPS} />
           </span>
         </Link>
         <IconButton label="Close menu" className="sidebar-close" onClick={onClose}>

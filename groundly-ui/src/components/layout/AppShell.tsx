@@ -6,7 +6,11 @@ import { IconButton } from "../ui/IconButton";
 import { PageLoading } from "../ui/PageLoading";
 import { Sidebar } from "./Sidebar";
 import { CiteMark } from "../brand/CiteMark";
+import { markSizeFor } from "../brand/brandSize";
 import { Wordmark } from "../brand/Wordmark";
+
+/** Height of the name's capitals in the phone top bar; the mark is sized to match. */
+const BRAND_CAPS = 14;
 
 const FOLDED_KEY = "groundly.sidebar-folded";
 /** Below this width the menu slides over the page instead of sitting beside it. */
@@ -54,8 +58,8 @@ export function AppShell() {
             <Menu size={19} />
           </IconButton>
           <span className="top-bar-title">
-            <CiteMark size={22} />
-            <Wordmark height={19} />
+            <CiteMark size={markSizeFor(BRAND_CAPS)} />
+            <Wordmark capHeight={BRAND_CAPS} />
           </span>
           <IconButton label="New chat" onClick={() => navigate("/chat")}>
             <SquarePen size={18} />
