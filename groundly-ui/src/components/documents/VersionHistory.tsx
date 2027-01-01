@@ -1,5 +1,7 @@
-import { ExternalLink } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { getVersionChanges, type VersionChanges } from "../../lib/changesApi";
 import { listVersions, openDocumentFile } from "../../lib/documentsApi";
 import { formatBytes } from "../../lib/format";
 import type { DocumentVersion } from "../../lib/types";
@@ -15,6 +17,7 @@ interface VersionHistoryProps {
 export function VersionHistory({ documentId, refreshKey }: VersionHistoryProps) {
   const [versions, setVersions] = useState<DocumentVersion[] | null>(null);
   const [error, setError] = useState("");
+  const [changes, setChanges] = useState<VersionChanges | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -29,6 +32,20 @@ export function VersionHistory({ documentId, refreshKey }: VersionHistoryProps) 
       cancelled = true;
     };
   }, [documentId, refreshKey]);
+
+  const newestId = versions && versions.length > 1 ? versions[0].id : null;
+
+  useEffect(() => {
+    if (!newestId) {
+      setChanges(null);
+      return;
+    }
+    const request = new AbortController();
+    getVersionChanges(newestId, request.signal)
+      .then(setChanges)
+      .catch(() => setChanges(null));
+    return () => request.abort();
+  }, [newestId, refreshKey]);
 
   const open = async (version: DocumentVersion) => {
     setError("");
@@ -53,6 +70,18 @@ export function VersionHistory({ documentId, refreshKey }: VersionHistoryProps) 
         <p className="version-note">
           Answers still come from version {inUse.versionNumber} until version {newest.versionNumber} is ready.
         </p>
+      ) : null}
+      {changes && changes.previousVersionNumber ? (
+        <div className="version-changes">
+          <span>
+            <strong>What changed in v{changes.versionNumber}:</strong> {changes.summary}
+          </span>
+          {changes.ready ? (
+            <Link className="link-button" to={`/documents/${changes.documentId}/changes`}>
+              See changes <ArrowRight size={13} aria-hidden="true" />
+            </Link>
+          ) : null}
+        </div>
       ) : null}
       <ol className="version-list">
         {versions.map((version) => (

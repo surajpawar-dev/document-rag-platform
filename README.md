@@ -287,6 +287,17 @@ checks all your documents when it opens; pick documents or a collection to narro
 list** puts the conflicts on the clipboard as plain text. Versions of the same document are not
 compared, since a new version is meant to change things.
 
+### What changed
+
+When you upload a new version of a document, its details on the **Documents** page show a line such
+as "What changed in v2: 1 sentence changed, 1 added and 1 removed." **See changes** opens a page
+that lists each change: changed sentences side by side with the differing words highlighted and
+the reason ("Was 3, now 5."), added sentences, and removed ones struck through, each with a link
+that opens the passage in its version. Above the changes, **Answers this affects** lists your chat
+answers and saved answers that used a part that changed, with the sentence each one relied on and
+a link back to the chat, so you know which questions to ask again. **Forget saved answers** drops
+the saved answers built from the old version, so the next ask is answered from the new one.
+
 ### The Groundly mark
 
 The mark is a source dot held in citation brackets, because every answer points back to where it

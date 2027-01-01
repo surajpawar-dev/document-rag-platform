@@ -1,9 +1,10 @@
 import { CircleCheck, FileText, GitCompareArrows } from "lucide-react";
-import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CiteMark } from "../components/brand/CiteMark";
 import { ScopeSelector } from "../components/chat/ScopeSelector";
 import { SourceViewer } from "../components/chat/SourceViewer";
 import { CopyButton } from "../components/ui/CopyButton";
+import { MarkedText } from "../components/ui/MarkedText";
 import { PageHeader } from "../components/ui/PageHeader";
 import { useServerList } from "../lib/changes";
 import type { Citation } from "../lib/citations";
@@ -11,22 +12,6 @@ import { listCollections } from "../lib/collectionsApi";
 import { conflictReport, findConflicts, kindLabels, sideName, type ConflictReport, type ConflictSide } from "../lib/conflictsApi";
 import { listDocuments } from "../lib/documentsApi";
 import type { SearchScope } from "../lib/types";
-
-function escapeRegExp(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** The sentence with the words that differ from the other side highlighted. */
-function Marked({ sentence, marks }: { sentence: string; marks: string[] }) {
-  if (!marks.length) return <>{sentence}</>;
-  const pattern = new RegExp(`(?<![\\p{L}\\d])(${marks.map(escapeRegExp).join("|")})(?![\\p{L}\\d])`, "giu");
-  const parts = sentence.split(pattern);
-  return (
-    <>
-      {parts.map((part, index) => (index % 2 ? <mark key={index}>{part}</mark> : <Fragment key={index}>{part}</Fragment>))}
-    </>
-  );
-}
 
 function citationOf(side: ConflictSide): Citation {
   return {
@@ -47,7 +32,7 @@ function Side({ side, label, newer, onOpen }: { side: ConflictSide; label: strin
         <time dateTime={side.uploadedAt}>Uploaded {new Date(side.uploadedAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}</time>
       </div>
       <blockquote className="conflict-quote">
-        <Marked sentence={side.sentence} marks={side.marks} />
+        <MarkedText text={side.sentence} marks={side.marks} />
       </blockquote>
       <button type="button" className="claim-source-link" onClick={onOpen}>
         <FileText size={14} aria-hidden="true" />

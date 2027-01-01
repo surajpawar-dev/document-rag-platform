@@ -8,6 +8,7 @@ import { PageLoading } from "./components/ui/PageLoading";
 const CheckPage = lazy(() => import("./pages/CheckPage").then((module) => ({ default: module.CheckPage })));
 const ChatPage = lazy(() => import("./pages/ChatPage").then((module) => ({ default: module.ChatPage })));
 const CollectionsPage = lazy(() => import("./pages/CollectionsPage").then((module) => ({ default: module.CollectionsPage })));
+const ChangesPage = lazy(() => import("./pages/ChangesPage").then((module) => ({ default: module.ChangesPage })));
 const ConflictsPage = lazy(() => import("./pages/ConflictsPage").then((module) => ({ default: module.ConflictsPage })));
 const DocumentsPage = lazy(() => import("./pages/DocumentsPage").then((module) => ({ default: module.DocumentsPage })));
 const GoogleCallbackPage = lazy(() => import("./pages/GoogleCallbackPage").then((module) => ({ default: module.GoogleCallbackPage })));
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/check" element={<CheckPage />} />
           <Route path="/conflicts" element={<ConflictsPage />} />
           <Route path="/documents" element={<DocumentsPage />} />
+          <Route path="/documents/:id/changes" element={<ChangesPage />} />
           <Route path="/collections" element={<CollectionsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
           <Route path="*" element={<Navigate to="/chat" replace />} />
