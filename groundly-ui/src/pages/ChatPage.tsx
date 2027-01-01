@@ -304,7 +304,7 @@ export function ChatPage() {
                   message={message}
                   onRate={sessionId && message.saved ? rate : undefined}
                   onAskAgain={message.savedAt && !isStreaming ? askAgain : undefined}
-                  onWatch={message.role === "assistant" && !message.error && !message.isStreaming ? watch : undefined}
+                  onWatch={message.role === "assistant" && !message.error && !message.isStreaming && (message.grounding || message.sources?.length) ? watch : undefined}
                 />
               ))}
             </div>

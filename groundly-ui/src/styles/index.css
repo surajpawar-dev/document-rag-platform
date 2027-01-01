@@ -4937,9 +4937,17 @@ table {
 }
 
 .message-action-note {
-  margin-left: var(--space-2);
+  order: 10;
+  flex-basis: 100%;
+  padding: var(--space-1) 6px 0;
   color: var(--text-muted);
   font-size: var(--text-xs);
+}
+
+.message-action-note a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 .message-action-note.error {

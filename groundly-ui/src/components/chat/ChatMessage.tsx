@@ -17,7 +17,7 @@ interface ChatMessageProps {
   onRate?: (messageId: string, rating: FeedbackRating | null, comment?: string) => Promise<void>;
   /** Given for a saved answer to a repeat question, to answer it afresh. */
   onAskAgain?: (messageId: string) => void;
-  /** Given for a finished answer, to watch its question for answers that change. */
+  /** Given for a finished answer from the documents, to watch its question for answers that change. */
   onWatch?: (messageId: string) => Promise<void>;
 }
 
