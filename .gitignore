@@ -7,3 +7,11 @@ __pycache__/
 
 # Local alert settings written by scripts/setup-local.sh
 /observability/alertmanager/alertmanager.local.yml
+
+# Terraform working folders and local state
+.terraform/
+.terraform-*/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log

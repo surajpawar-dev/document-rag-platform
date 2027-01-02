@@ -72,6 +72,11 @@ variable that service needs, marked required or optional, locally and in AWS.
 
 ### Create the AWS resources
 
+For `dev`, `sit`, `uat` and `prod`, [infra/terraform](infra/terraform/README.md) builds everything
+in one run: network, load balancer, bucket, queues, databases, search, secrets, containers and
+alarms, with the AWS parts suited to each environment. The script below makes only the bucket
+and queues by hand, for a quick test account.
+
 Run once per environment with the AWS CLI signed in to the target account. It creates the
 bucket and all three queues, each with its dead-letter queue, the same way the LocalStack init
 script does:
@@ -722,7 +727,9 @@ from S3, for example `s3://groundly-config/uat/groundly-query-service.yml`. The 
 the upload script and the bucket layout are in [config/s3](config/s3/README.md). The `local`
 profile, the default, reads nothing from S3.
 
-Provide infrastructure values through environment variables, secrets, or your deployment platform:
+[infra/terraform](infra/terraform/README.md) builds each environment on AWS and sets all of the
+values below for you. To run somewhere else, provide them through environment variables, secrets,
+or your deployment platform:
 
 - Real PostgreSQL databases for `groundly-document-processing-service` and `groundly-embedding-service`.
 - Real S3 bucket for uploaded PDFs.
