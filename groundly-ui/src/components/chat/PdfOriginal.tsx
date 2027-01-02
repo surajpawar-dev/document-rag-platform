@@ -31,13 +31,12 @@ interface PdfOriginalProps {
 export default function PdfOriginal({ blob, fileName, page, passages, onUnavailable }: PdfOriginalProps) {
   const boxRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const layerRef = useRef<HTMLDivElement>(null);
   const found = useRef<HTMLElement[][]>([]);
   const [pdf, setPdf] = useState<PDFDocumentProxy | null>(null);
   const [pageNumber, setPageNumber] = useState(page ?? 1);
   const [width, setWidth] = useState(0);
   const [drawing, setDrawing] = useState(true);
+  const [hasDrawing, setHasDrawing] = useState(false);
   const [passageCount, setPassageCount] = useState(0);
   const [current, setCurrent] = useState(0);
 
@@ -86,14 +85,19 @@ export default function PdfOriginal({ blob, fileName, page, passages, onUnavaila
     setCurrent(index);
   }, []);
 
+  // Each page is drawn out of sight and swapped in when it's ready, already scrolled to the passage,
+  // so the page never shows half drawn, blank or in the wrong place.
   useEffect(() => {
-    const canvas = canvasRef.current;
-    const layer = layerRef.current;
     const sheet = sheetRef.current;
-    if (!pdf || !canvas || !layer || !sheet || width === 0) return;
+    if (!pdf || !sheet || width === 0) return;
     let live = true;
     let render: RenderTask | null = null;
     let textLayer: TextLayer | null = null;
+    let swapped = false;
+    const canvas = document.createElement("canvas");
+    canvas.className = "pdf-canvas is-pending";
+    const layer = document.createElement("div");
+    layer.className = "textLayer is-pending";
     setDrawing(true);
     const draw = async () => {
       const pdfPage = await pdf.getPage(pageNumber);
@@ -107,23 +111,26 @@ export default function PdfOriginal({ blob, fileName, page, passages, onUnavaila
       sheet.style.width = `${Math.floor(viewport.width)}px`;
       sheet.style.height = `${Math.floor(viewport.height)}px`;
       sheet.style.setProperty("--total-scale-factor", String(scale));
+      sheet.append(canvas, layer);
       render = pdfPage.render({
         canvas,
         viewport,
         transform: ratio === 1 ? undefined : [ratio, 0, 0, ratio, 0, 0]
       });
-      layer.replaceChildren();
       textLayer = new TextLayer({ textContentSource: pdfPage.streamTextContent(), container: layer, viewport });
       await Promise.all([render.promise, textLayer.render()]);
       if (!live) return;
+      sheet.querySelectorAll(".pdf-canvas:not(.is-pending), .textLayer:not(.is-pending)").forEach((old) => old.remove());
+      swapped = true;
+      layer.classList.remove("is-pending");
       found.current = markPassages(layer, passages);
       setPassageCount(found.current.length);
+      if (found.current.length > 0) show(0);
+      else boxRef.current?.scrollTo({ top: 0 });
+      setHasDrawing(true);
       setDrawing(false);
-      if (found.current.length > 0) {
-        requestAnimationFrame(() => show(0));
-      } else {
-        boxRef.current?.scrollTo({ top: 0 });
-      }
+      // The new drawing fades in over the blank page, or over the page it replaces.
+      requestAnimationFrame(() => canvas.classList.remove("is-pending"));
     };
     draw().catch((error: unknown) => {
       if (live && !(error instanceof Error && error.name === "RenderingCancelledException")) onUnavailable();
@@ -132,6 +139,10 @@ export default function PdfOriginal({ blob, fileName, page, passages, onUnavaila
       live = false;
       render?.cancel();
       textLayer?.cancel();
+      if (!swapped) {
+        canvas.remove();
+        layer.remove();
+      }
     };
   }, [pdf, pageNumber, width, passages, show, onUnavailable]);
 
@@ -178,10 +189,11 @@ export default function PdfOriginal({ blob, fileName, page, passages, onUnavaila
         </span>
       </div>
       <div ref={boxRef} className="original-page is-pdf" aria-busy={drawing}>
-        <div ref={sheetRef} className={`pdf-sheet${drawing ? " is-drawing" : ""}`} aria-label={`${fileName}, page ${pageNumber}`}>
-          <canvas ref={canvasRef} className="pdf-canvas" />
-          <div ref={layerRef} className="textLayer" />
-        </div>
+        <div
+          ref={sheetRef}
+          className={`pdf-sheet${hasDrawing ? "" : " is-empty"}${drawing ? " is-drawing" : ""}`}
+          aria-label={`${fileName}, page ${pageNumber}`}
+        />
       </div>
     </div>
   );

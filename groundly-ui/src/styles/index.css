@@ -1944,9 +1944,8 @@ input[type="radio"] {
   background: var(--surface-raised);
   box-shadow: var(--shadow-lg);
   outline: none;
-  /* When the rest of the page fills in, the panel grows smoothly where the browser can animate it. */
-  interpolate-size: allow-keywords;
-  transition: height var(--slow) var(--ease-out);
+  /* The panel's own contents scroll; while it grows or shrinks to new contents, nothing spills out. */
+  overflow: hidden;
   animation: viewer-in 240ms var(--ease-out) backwards;
 }
 
@@ -3618,7 +3617,7 @@ table {
     border-width: 1px 0 0;
     border-radius: 20px 20px 0 0;
     transform: translateY(var(--pull, 0px));
-    transition: height var(--slow) var(--ease-out), transform var(--slow) var(--ease-sheet);
+    transition: transform var(--slow) var(--ease-sheet);
     animation: sheet-in 320ms var(--ease-sheet) backwards;
   }
 
@@ -5342,6 +5341,38 @@ a.link-button,
 
 .original-frame {
   background: #fff;
+  transition: opacity 200ms var(--ease-out);
+}
+
+/* A web page stays hidden until its passage is marked and in view. */
+.original-frame.is-loading {
+  opacity: 0;
+}
+
+/* A Word or text file is laid out and scrolled to its passage out of sight, then fades in. */
+.original-page:not(.is-pdf)[aria-busy="true"] > * {
+  opacity: 0;
+}
+
+.original-page:not(.is-pdf):not([aria-busy="true"]) > * {
+  animation: fade-in 200ms var(--ease-out) both;
+}
+
+/* Lines where the text will be, while it's on its way. */
+.original-page:not(.is-pdf)[aria-busy="true"]:empty::before {
+  content: "";
+  display: block;
+  height: 10.5em;
+  background: repeating-linear-gradient(to bottom, var(--surface-2) 0 0.7em, transparent 0.7em 1.75em);
+  -webkit-mask: linear-gradient(to right, #000 70%, transparent);
+  mask: linear-gradient(to right, #000 70%, transparent);
+  animation: skeleton-pulse 1.4s var(--ease) infinite alternate;
+}
+
+@keyframes skeleton-pulse {
+  to {
+    opacity: 0.45;
+  }
 }
 
 .original-page {
@@ -5423,17 +5454,41 @@ a.link-button,
   margin: 0 auto;
   background: #fff;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
-  transition: opacity var(--normal) var(--ease);
 }
 
-.pdf-sheet.is-drawing {
-  opacity: 0.4;
+/* Before the first drawing: a blank page of the usual shape, softly lit while the file is read. */
+.pdf-sheet.is-empty {
+  width: 100%;
+  aspect-ratio: 1 / 1.414;
+  background: linear-gradient(100deg, #fff 30%, #f1f1f1 50%, #fff 70%) 0 0 / 250% 100%;
+  animation: paper-shimmer 1.4s linear infinite;
 }
 
+@keyframes paper-shimmer {
+  from {
+    background-position: 125% 0;
+  }
+  to {
+    background-position: -125% 0;
+  }
+}
+
+/* A page is drawn out of sight, then fades in over the blank page or the page before it. */
 .pdf-canvas {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
+  transition: opacity 200ms var(--ease-out);
+}
+
+.pdf-canvas.is-pending {
+  opacity: 0;
+}
+
+.textLayer.is-pending {
+  visibility: hidden;
 }
 
 .pdf-pages {

@@ -6,10 +6,14 @@ import { originalKindOf } from "../../lib/originalKind";
 import { loadPage } from "../../lib/pageCache";
 import type { ChunkRecord } from "../../lib/types";
 import { IconButton } from "../ui/IconButton";
+import { FileSkeleton } from "./FileSkeleton";
 import { OriginalFile } from "./OriginalFile";
 
-/** The PDF reader is large, so it only loads when a PDF is opened. */
-const PdfOriginal = lazy(() => import("./PdfOriginal"));
+/** The PDF reader is large, so it loads on its own: while a PDF's source is open, ahead of the tap. */
+const loadPdfReader = () => import("./PdfOriginal");
+const PdfOriginal = lazy(loadPdfReader);
+
+type OpenedFile = Awaited<ReturnType<typeof openDocumentFile>>;
 
 interface SourceViewerProps {
   citation: Citation;
@@ -26,6 +30,13 @@ interface PageText {
 const PULL_TO_CLOSE = 96;
 /** The longest the closing slide may take before the viewer is removed anyway. */
 const CLOSE_FALLBACK_MS = 360;
+/** How long the panel takes to grow or shrink to new contents. */
+const RESIZE_MS = 280;
+/** The PDF reader starts loading once the opening slide is over, so it doesn't cost the slide frames. */
+const PRELOAD_AFTER_MS = 400;
+
+const isPdfName = (fileName: string) => /\.pdf$/i.test(fileName);
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /**
  * Shows a cited page with the passages the answer used marked, and the original file on request.
@@ -33,15 +44,18 @@ const CLOSE_FALLBACK_MS = 360;
  */
 export function SourceViewer({ citation, onClose }: SourceViewerProps) {
   const [pageChunks, setPageChunks] = useState<ChunkRecord[] | null>(null);
-  const [file, setFile] = useState<{ url: string; type: string; blob: Blob } | null>(null);
+  const [file, setFile] = useState<OpenedFile | null>(null);
+  const [showingFile, setShowingFile] = useState(false);
   const [fileError, setFileError] = useState("");
-  const [loadingFile, setLoadingFile] = useState(false);
   const [closing, setClosing] = useState(false);
   const [pdfFallback, setPdfFallback] = useState(false);
   const usePdfFallback = useCallback(() => setPdfFallback(true), []);
   const panelRef = useRef<HTMLElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const pull = useRef<{ startY: number; startTime: number; offset: number } | null>(null);
+  const fileRequest = useRef<Promise<OpenedFile> | null>(null);
+  const lastHeight = useRef(0);
+  const resize = useRef<{ animation: Animation; from: number; to: number } | null>(null);
 
   const requestClose = useCallback(() => setClosing(true), []);
 
@@ -86,9 +100,57 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
     };
   }, [citation.documentId, citation.page, citation.shared]);
 
-  useEffect(() => () => {
-    if (file) URL.revokeObjectURL(file.url);
-  }, [file]);
+  // The file is asked for once, as soon as a finger is on the button, and kept while the viewer is open,
+  // so going back to the cited text and to the file again is instant.
+  const fetchFile = useCallback(() => {
+    if (!fileRequest.current) {
+      const started = openDocumentFile(citation.documentId);
+      fileRequest.current = started;
+      started.catch(() => {
+        if (fileRequest.current === started) fileRequest.current = null;
+      });
+    }
+    return fileRequest.current;
+  }, [citation.documentId]);
+
+  useEffect(
+    () => () => {
+      void fileRequest.current?.then((opened) => URL.revokeObjectURL(opened.url)).catch(() => undefined);
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (citation.shared || !isPdfName(citation.fileName)) return;
+    const timer = window.setTimeout(() => void loadPdfReader().catch(() => undefined), PRELOAD_AFTER_MS);
+    return () => window.clearTimeout(timer);
+  }, [citation.fileName, citation.shared]);
+
+  // When the contents change height, the panel grows or shrinks to them instead of jumping.
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    let from = lastHeight.current;
+    const running = resize.current?.animation.playState === "running" ? resize.current : null;
+    const runningTime = running?.animation.currentTime ?? null;
+    if (running) {
+      from = panel.offsetHeight;
+      running.animation.cancel();
+    }
+    const to = panel.offsetHeight;
+    lastHeight.current = to;
+    const grow = (start: number, end: number) =>
+      panel.animate([{ height: `${start}px` }, { height: `${end}px` }], { duration: RESIZE_MS, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+    if (running && Math.abs(running.to - to) < 2) {
+      // The contents changed but not their height: the grow carries on from where it was.
+      const animation = grow(running.from, running.to);
+      animation.currentTime = runningTime;
+      resize.current = { ...running, animation };
+      return;
+    }
+    if (from === 0 || Math.abs(from - to) < 2 || closing || pull.current || reducedMotion()) return;
+    resize.current = { animation: grow(from, to), from, to };
+  });
 
   // The cited passages show straight away; the rest of the page fills in around them when it arrives.
   const text = useMemo<PageText[]>(() => {
@@ -108,18 +170,22 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
     if (!box || !mark || !pageChunks?.length) return;
     const top = mark.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop;
     box.scrollTop = Math.max(0, top - box.clientHeight / 4);
-  }, [pageChunks]);
+  }, [pageChunks, showingFile]);
 
+  // The viewer changes to the file's shape at once, and the file fills it in when it arrives.
   const showFile = async () => {
     setFileError("");
-    setLoadingFile(true);
+    setShowingFile(true);
     try {
-      setFile(await openDocumentFile(citation.documentId));
+      const opened = await fetchFile();
+      setFile(opened);
     } catch (error) {
+      setShowingFile(false);
       setFileError(error instanceof Error ? error.message : "The file could not be opened.");
-    } finally {
-      setLoadingFile(false);
     }
+  };
+  const prefetchFile = () => {
+    if (!citation.shared) void fetchFile().catch(() => undefined);
   };
 
   // Pulling the sheet's top edge down follows the finger; far or fast enough closes it.
@@ -178,9 +244,11 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
           </IconButton>
         </header>
 
-        {file ? (
+        {showingFile && !file ? (
+          <FileSkeleton pdf={isPdfName(citation.fileName)} />
+        ) : showingFile && file ? (
           kind === "pdf" && !pdfFallback ? (
-            <Suspense fallback={<div className="original-file is-pdf"><div className="original-bar">Opening the PDF...</div></div>}>
+            <Suspense fallback={<FileSkeleton pdf />}>
               <PdfOriginal
                 blob={file.blob}
                 fileName={citation.fileName}
@@ -226,21 +294,26 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
           {fileError ? <span className="error-text">{fileError}</span> : null}
           {citation.shared ? (
             <span className="viewer-note">Only the quoted passage is shared. The file stays with its owner.</span>
-          ) : file ? (
+          ) : showingFile ? (
             <>
-              {kind ? (
+              {file && kind ? (
                 <a className="viewer-download" href={file.url} download={citation.fileName}>
                   Download
                 </a>
               ) : null}
-              <button type="button" className="secondary-button" onClick={() => setFile(null)}>
+              <button type="button" className="secondary-button" onClick={() => setShowingFile(false)}>
                 Show the cited text
               </button>
             </>
           ) : (
-            <button type="button" className="secondary-button" disabled={loadingFile} onClick={() => void showFile()}>
+            <button
+              type="button"
+              className="secondary-button"
+              onPointerDown={prefetchFile}
+              onClick={() => void showFile()}
+            >
               <FileText size={16} />
-              {loadingFile ? "Opening..." : citation.page === undefined ? "Open the file" : `Open the file at page ${citation.page}`}
+              {citation.page === undefined ? "Open the file" : `Open the file at page ${citation.page}`}
             </button>
           )}
         </footer>

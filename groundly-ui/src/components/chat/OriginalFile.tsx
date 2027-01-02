@@ -55,7 +55,8 @@ export function OriginalFile({ kind, blob, fileName, passages }: OriginalFilePro
       passagesFound.current = markPassages(root, passages);
       setFound(passagesFound.current.length);
       setState("ready");
-      if (passagesFound.current.length > 0) requestAnimationFrame(() => show(0));
+      // Scrolled to the passage before it shows, so the file never appears at the top and then jumps.
+      if (passagesFound.current.length > 0) show(0);
     },
     [passages, show]
   );
@@ -125,7 +126,7 @@ export function OriginalFile({ kind, blob, fileName, passages }: OriginalFilePro
         frameSource === null ? null : (
           <iframe
             ref={frameRef}
-            className="original-frame"
+            className={`original-frame${state === "loading" ? " is-loading" : ""}`}
             title={fileName}
             sandbox="allow-same-origin"
             referrerPolicy="no-referrer"
