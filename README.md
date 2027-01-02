@@ -186,6 +186,25 @@ difference.
 
 Leave both empty and the button stays hidden.
 
+### Account emails and two-step sign-in
+
+Every account can reset a forgotten password, confirm its email, turn on two-step sign-in with an
+authenticator app, change its password, download everything Groundly keeps about it, and delete
+itself. All of it is under **Settings → Account** in the UI.
+
+- **Emails.** Password reset and email confirmation links are sent through any SMTP server. Set
+  `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` and `AUTH_MAIL_FROM` in `.env`. While
+  `MAIL_HOST` is empty nothing is sent, and locally the whole email, link included, is printed in
+  the `groundly-auth-service` log so you can still try the flows.
+- **Two-step sign-in.** Secrets are stored encrypted with `AUTH_TWO_STEP_KEY`. Locally a built-in
+  key is used; anywhere else make one with `openssl rand -base64 32` and keep it safe, because
+  losing it turns two-step sign-in off for everyone. Each person also gets ten recovery codes.
+- **Confirming email before sign-in.** Off by default. Set `AUTH_EMAIL_CHECK_REQUIRED=true` once
+  email sending works.
+- **Deleting an account.** The UI asks for the password (and a two-step code when it is on),
+  deletes the account, then deletes the person's documents, collections, chats and answers in the
+  other services. The only admin can't delete their account.
+
 ### Import from a web link or Google Drive
 
 On the Documents page, **From a link** takes the address of a web page or a Google Drive file and
@@ -451,6 +470,10 @@ Copy `.env.example` to `.env` next to `docker-compose.yml`; Docker Compose reads
 | `AUTH_EMBEDDING_CLIENT_SECRET` / `AUTH_UPLOAD_CLIENT_SECRET` | `local-embedding-secret` / `local-upload-secret` | Secrets the embedding and upload services use to get their own tokens |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | empty (off) | Google OAuth client. Both set shows "Sign in with Google" |
 | `GOOGLE_REDIRECT_URI` / `AUTH_UI_BASE_URL` | `http://localhost:3000/auth-api/oauth2/google/callback` / `http://localhost:3000` | Where Google sends the browser back, and the UI's address. Change both when the UI runs on another address |
+| `MAIL_HOST` / `MAIL_PORT` / `MAIL_USERNAME` / `MAIL_PASSWORD` | empty / `587` / empty / empty | SMTP server for password reset and email confirmation. Empty prints the emails in the auth log instead |
+| `AUTH_MAIL_FROM` | `Groundly <no-reply@groundly.local>` | Sender of account emails |
+| `AUTH_TWO_STEP_KEY` | a local-only key | Encrypts two-step sign-in secrets. Set your own outside your machine |
+| `AUTH_EMAIL_CHECK_REQUIRED` | `false` | People must confirm their email before they can sign in |
 
 Every other setting is in the service READMEs.
 

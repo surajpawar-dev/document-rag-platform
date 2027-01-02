@@ -5,6 +5,12 @@
 # real values. Keep passwords and keys in a secret store and pass them as variables.
 
 spring:
+  # Mail server for reset and confirmation emails. Until MAIL_HOST is set, emails are not sent.
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
   datasource:
     url: jdbc:postgresql://${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}
     username: ${POSTGRES_USER}
@@ -25,3 +31,11 @@ auth:
     - id: ${AUTH_UPLOAD_CLIENT_ID:upload-service}
       secret: ${AUTH_UPLOAD_CLIENT_SECRET:}
       scopes: [documents.write]
+  account:
+    ui-base-url: ${AUTH_UI_BASE_URL}
+    email-check-required: ${AUTH_EMAIL_CHECK_REQUIRED:false}
+    mail:
+      from: ${AUTH_MAIL_FROM}
+    two-step:
+      # From a secret store: openssl rand -base64 32. Empty turns two-step sign-in off.
+      encryption-key: ${AUTH_TWO_STEP_KEY:}

@@ -342,6 +342,14 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:3000/auth-api/oauth2/google/callback}
       AUTH_UI_BASE_URL: ${AUTH_UI_BASE_URL:-http://localhost:3000}
+      MAIL_HOST: ${MAIL_HOST:-}
+      MAIL_PORT: ${MAIL_PORT:-587}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      AUTH_MAIL_FROM: ${AUTH_MAIL_FROM:-Groundly <no-reply@groundly.local>}
+      AUTH_EMAIL_CHECK_REQUIRED: ${AUTH_EMAIL_CHECK_REQUIRED:-false}
+      # A key for local use only, so two-step sign-in can be tried without setup.
+      AUTH_TWO_STEP_KEY: ${AUTH_TWO_STEP_KEY:-bG9jYWwtb25seS10d28tc3RlcC1rZXktMzItYnl0ZXM=}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
     volumes:
       - "auth-keys:/keys"
