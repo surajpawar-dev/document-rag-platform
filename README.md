@@ -810,10 +810,10 @@ Each repository runs its own checks on GitHub Actions for every pull request and
 
 | Repository | What runs |
 | --- | --- |
-| Each service | A check that no migration already on `main` was changed, then `./mvnw verify`: formatting check, unit tests, Testcontainers integration tests and the JaCoCo coverage gate (80% of lines, 65% of branches). Then the coverage report is uploaded and the Docker image is built |
+| Each service | A check that no migration already on `main` was changed, then `./mvnw verify`: formatting check, unit tests, Testcontainers integration tests and the JaCoCo coverage gate (80% of lines, 65% of branches). Then the coverage report is uploaded and the Docker image is built, and on env branches published with a build number (see [Images for each env](#images-for-each-env)) |
 | Each service, separate job | OWASP dependency scan. It fails on a known vulnerability scored 7 or higher, and also runs every Monday |
 | Each service, optional | Sonar analysis, when the repository has a `SONAR_TOKEN` secret and a `SONAR_HOST_URL` variable |
-| This one | UI lint, unit tests, type check and build, the browser extension's tests, the UI image, `docker compose config`, a check that every submodule is checked out, and the backup and restore drill |
+| This one | UI lint, unit tests, type check and build, the browser extension's tests, the UI image (published on env branches), `docker compose config`, a check that every submodule is checked out, and the backup and restore drill |
 | This one, separate workflow | Answer quality: starts the platform, asks the questions in `eval/` and fails when retrieval drops below `eval/baseline.json`. Runs on pull requests and pushes to `main` (see [Answer quality](#answer-quality)) |
 
 Repository settings that the services' CI reads, all optional:
@@ -830,6 +830,33 @@ a warning and checks the rest.
 
 A finding that was checked and does not apply goes in the service's
 `dependency-check-suppressions.xml`, with a note and a review date.
+
+### Images for each env
+
+On every push to `main`, `dev`, `sit`, `uat` or `prod`, CI publishes each image to GitHub's
+container registry once its checks pass. No extra secret is needed; the workflow's own token is
+used.
+
+| Image | Built by |
+| --- | --- |
+| `ghcr.io/surajpawar-dev/groundly-upload-service` | upload-service |
+| `ghcr.io/surajpawar-dev/groundly-document-processing-service` | document-processing-service |
+| `ghcr.io/surajpawar-dev/groundly-embedding-service` | embedding-service |
+| `ghcr.io/surajpawar-dev/groundly-query-service` | query-service |
+| `ghcr.io/surajpawar-dev/groundly-auth-service` | auth-service |
+| `ghcr.io/surajpawar-dev/groundly-ui` | this repository, after the UI checks |
+| `ghcr.io/surajpawar-dev/groundly-backup` | this repository, after the restore drill passes |
+
+Each image gets three tags:
+
+- `<branch>-<run number>`, such as `sit-57`. It is never reused, so it names one exact build. Deploy
+  this one, and roll back by deploying the previous number. The run's summary page shows it.
+- `sha-<commit>`, such as `sha-3e78532`, to find the build of a commit.
+- `<branch>`, such as `uat`, which always points at the newest build for that branch.
+
+The images are private at first. To pull them from a server, sign in with a token that can read
+packages: `echo "$TOKEN" | docker login ghcr.io -u <user> --password-stdin`. To let other people or
+servers pull without signing in, change the package to public on GitHub under **Packages**.
 
 ## Naming Convention
 

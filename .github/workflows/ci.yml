@@ -17,6 +17,9 @@ jobs:
     name: UI lint and build
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
     defaults:
       run:
         working-directory: groundly-ui
@@ -37,7 +40,18 @@ jobs:
       - run: npm run build
 
       - name: Build the UI image
-        run: docker build --tag groundly-ui:ci .
+        run: >-
+          docker build --tag groundly-ui:ci
+          --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}"
+          --label "org.opencontainers.image.revision=${{ github.sha }}"
+          .
+
+      # Numbered image for each env, such as dev-42. See scripts/publish-image.sh.
+      - name: Publish the UI image
+        if: github.event_name != 'pull_request' && contains(fromJSON('["main", "dev", "sit", "uat", "prod"]'), github.ref_name)
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ../scripts/publish-image.sh groundly-ui:ci groundly-ui
 
   extension:
     name: Browser extension tests
@@ -62,6 +76,9 @@ jobs:
     name: Backup and restore drill
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      packages: write
     steps:
       - uses: actions/checkout@v4
         with:
@@ -83,6 +100,18 @@ jobs:
       - name: Stop everything
         if: always()
         run: docker compose --profile backup down --volumes
+
+      # Published only after the drill passed, so an env never runs a backup that can't restore.
+      - name: Publish the backup image
+        if: github.event_name != 'pull_request' && contains(fromJSON('["main", "dev", "sit", "uat", "prod"]'), github.ref_name)
+        env:
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker build --tag groundly-backup:ci \
+            --label "org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}" \
+            --label "org.opencontainers.image.revision=${{ github.sha }}" \
+            backup
+          scripts/publish-image.sh groundly-backup:ci groundly-backup
 
   compose:
     name: Compose file and submodules
