@@ -1,7 +1,7 @@
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { OriginalKind } from "../../lib/originalKind";
-import { markPassages, PASSAGE_MARK_CLASS } from "../../lib/passageMarks";
+import { bringIntoView, markPassages, PASSAGE_MARK_CLASS } from "../../lib/passageMarks";
 import { safeHtmlDocument } from "../../lib/safeHtml";
 import { renderWordDocument } from "../../lib/wordDocument";
 import { IconButton } from "../ui/IconButton";
@@ -17,13 +17,6 @@ interface OriginalFileProps {
   blob: Blob;
   fileName: string;
   passages: string[];
-}
-
-/** Brings a mark to about a third of the way down its scrolling box, without moving the page around it. */
-function bringIntoView(mark: HTMLElement, box: HTMLElement) {
-  const boxTop = box === box.ownerDocument.scrollingElement ? 0 : box.getBoundingClientRect().top;
-  const top = mark.getBoundingClientRect().top - boxTop + box.scrollTop;
-  box.scrollTo({ top: Math.max(0, top - box.clientHeight / 3), behavior: "auto" });
 }
 
 /**

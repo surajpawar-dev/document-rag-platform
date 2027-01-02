@@ -1,5 +1,5 @@
 import { FileText, X } from "lucide-react";
-import { type AnimationEvent, type PointerEvent, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { type AnimationEvent, lazy, type PointerEvent, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Citation } from "../../lib/citations";
 import { openDocumentFile } from "../../lib/documentsApi";
 import { originalKindOf } from "../../lib/originalKind";
@@ -7,6 +7,9 @@ import { loadPage } from "../../lib/pageCache";
 import type { ChunkRecord } from "../../lib/types";
 import { IconButton } from "../ui/IconButton";
 import { OriginalFile } from "./OriginalFile";
+
+/** The PDF reader is large, so it only loads when a PDF is opened. */
+const PdfOriginal = lazy(() => import("./PdfOriginal"));
 
 interface SourceViewerProps {
   citation: Citation;
@@ -34,6 +37,8 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
   const [fileError, setFileError] = useState("");
   const [loadingFile, setLoadingFile] = useState(false);
   const [closing, setClosing] = useState(false);
+  const [pdfFallback, setPdfFallback] = useState(false);
+  const usePdfFallback = useCallback(() => setPdfFallback(true), []);
   const panelRef = useRef<HTMLElement>(null);
   const textRef = useRef<HTMLDivElement>(null);
   const pull = useRef<{ startY: number; startTime: number; offset: number } | null>(null);
@@ -174,7 +179,17 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
         </header>
 
         {file ? (
-          kind === "pdf" ? (
+          kind === "pdf" && !pdfFallback ? (
+            <Suspense fallback={<div className="original-file is-pdf"><div className="original-bar">Opening the PDF...</div></div>}>
+              <PdfOriginal
+                blob={file.blob}
+                fileName={citation.fileName}
+                page={citation.page}
+                passages={passageTexts}
+                onUnavailable={usePdfFallback}
+              />
+            </Suspense>
+          ) : kind === "pdf" ? (
             <iframe
               className="viewer-file"
               title={citation.fileName}
@@ -213,7 +228,7 @@ export function SourceViewer({ citation, onClose }: SourceViewerProps) {
             <span className="viewer-note">Only the quoted passage is shared. The file stays with its owner.</span>
           ) : file ? (
             <>
-              {kind && kind !== "pdf" ? (
+              {kind ? (
                 <a className="viewer-download" href={file.url} download={citation.fileName}>
                   Download
                 </a>

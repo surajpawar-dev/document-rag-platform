@@ -1,18 +1,19 @@
 /**
  * Finds cited passages inside a rendered document and marks them, so the original file can open
- * at the exact spot. Passages are matched on their words alone: spacing, line breaks, letter case
- * and curly quotes may differ between the stored passage and the file as it is drawn.
+ * at the exact spot. Passages are matched on their letters alone: spacing, line breaks, letter
+ * case and curly quotes may differ between the stored passage and the file as it is drawn. A PDF's
+ * text layer, for one, often splits a line into pieces with no spaces between them.
  */
 
-/** The shortest piece of a passage worth marking on its own when the whole passage isn't found. */
-const MIN_PIECE_LENGTH = 24;
+/** The fewest letters a piece of a passage needs to be marked on its own when the whole passage isn't found. */
+const MIN_PIECE_LENGTH = 20;
 /** Class given to every mark this adds, so a page can style it and find the first one. */
 export const PASSAGE_MARK_CLASS = "passage-mark";
 
 const SKIPPED_ELEMENTS = new Set(["SCRIPT", "STYLE", "NOSCRIPT", "TEMPLATE", "HEAD", "TITLE"]);
 
 interface TextIndex {
-  /** The document's words, lower case, with every run of spacing turned into one space. */
+  /** The document's letters, lower case, with all spacing left out. */
   text: string;
   /** For each character of text, the text node and offset it came from. */
   nodes: Text[];
@@ -37,7 +38,7 @@ function normalChar(char: string) {
   }
 }
 
-/** The same normalising the document text gets, for a passage to be looked up with. */
+/** The same normalising the document text gets, keeping single spaces so it can be split into sentences. */
 export function normalise(text: string) {
   let result = "";
   for (const char of text) {
@@ -50,6 +51,8 @@ export function normalise(text: string) {
   }
   return result.trimEnd();
 }
+
+const searchKey = (text: string) => text.replace(/ /g, "");
 
 function indexText(root: Node): TextIndex {
   const index: TextIndex = { text: "", nodes: [], offsets: [] };
@@ -66,23 +69,10 @@ function indexText(root: Node): TextIndex {
     const value = node.data;
     for (let offset = 0; offset < value.length; offset += 1) {
       const next = normalChar(value[offset]);
-      if (/\s/.test(next)) {
-        if (index.text.length > 0 && !index.text.endsWith(" ")) {
-          index.text += " ";
-          index.nodes.push(node);
-          index.offsets.push(offset);
-        }
-      } else {
-        index.text += next;
-        index.nodes.push(node);
-        index.offsets.push(offset);
-      }
-    }
-    // Block boundaries often have no spacing in the markup; a space keeps words from running together.
-    if (index.text.length > 0 && !index.text.endsWith(" ")) {
-      index.text += " ";
+      if (/\s/.test(next)) continue;
+      index.text += next;
       index.nodes.push(node);
-      index.offsets.push(value.length);
+      index.offsets.push(offset);
     }
   }
   return index;
@@ -93,10 +83,10 @@ function piecesOf(passage: string) {
   const whole = normalise(passage);
   if (!whole) return [];
   const sentences = whole
-    .split(/(?<=[.!?;:])\s+|\s*\n\s*/)
-    .map((sentence) => sentence.trim())
+    .split(/(?<=[.!?;:])\s+/)
+    .map((sentence) => searchKey(sentence))
     .filter((sentence) => sentence.length >= MIN_PIECE_LENGTH);
-  return [whole, ...sentences];
+  return [searchKey(whole), ...sentences];
 }
 
 interface Span {
@@ -167,4 +157,11 @@ export function markPassages(root: Node, passages: string[]): HTMLElement[][] {
   // Later stretches first, so splitting a node never moves the offsets of an earlier stretch.
   const found = [...spans].reverse().map((span) => wrapSpan(index, span));
   return found.filter((marks) => marks.length > 0).reverse();
+}
+
+/** Brings a mark to about a third of the way down its scrolling box, without moving the page around it. */
+export function bringIntoView(mark: HTMLElement, box: HTMLElement) {
+  const boxTop = box === box.ownerDocument.scrollingElement ? 0 : box.getBoundingClientRect().top;
+  const top = mark.getBoundingClientRect().top - boxTop + box.scrollTop;
+  box.scrollTo({ top: Math.max(0, top - box.clientHeight / 3), behavior: "auto" });
 }

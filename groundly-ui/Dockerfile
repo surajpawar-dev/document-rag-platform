@@ -1,6 +1,6 @@
 # Builds the UI and serves it with nginx. nginx also forwards the /*-api paths to the
 # services, the same way the Vite dev server does (see vite.config.ts and nginx.conf).
-FROM node:20-alpine AS build
+FROM node:22-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
