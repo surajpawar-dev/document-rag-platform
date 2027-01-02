@@ -8,21 +8,38 @@ export interface AuthUser {
   email: string;
   displayName?: string | null;
   roles: string[];
+  emailVerified?: boolean;
+  twoStepEnabled?: boolean;
+  /** False for accounts that only sign in with Google. */
+  hasPassword?: boolean;
 }
 
 export interface AuthSettings {
   loginRequired: boolean;
   registrationEnabled: boolean;
   googleEnabled: boolean;
+  twoStepAvailable: boolean;
+  emailCheckRequired: boolean;
 }
 
-interface TokenResponse {
+/** Sent instead of tokens when the account also needs a code from an authenticator app. */
+export interface TwoStepChallenge {
+  challenge: string;
+  expiresIn: number;
+}
+
+export interface TokenResponse {
   accessToken: string;
   tokenType: string;
   expiresIn: number;
   refreshToken: string;
   user: AuthUser;
 }
+
+type SignInResponse = Partial<TokenResponse> & { twoStep?: TwoStepChallenge };
+
+/** A password or Google sign-in either finishes, or waits for a code. */
+export type SignInResult = { user: AuthUser } | { twoStep: TwoStepChallenge };
 
 interface StoredSession {
   refreshToken: string;
@@ -32,7 +49,8 @@ interface StoredSession {
 export class AuthError extends Error {
   constructor(
     message: string,
-    public readonly status?: number
+    public readonly status?: number,
+    public readonly code?: string
   ) {
     super(message);
     this.name = "AuthError";
@@ -60,7 +78,8 @@ function notify(user: AuthUser | null) {
   listeners.forEach((listener) => listener(user));
 }
 
-function storeTokens(tokens: TokenResponse) {
+/** Keeps new tokens, such as the ones a password change hands back. */
+export function storeTokens(tokens: TokenResponse) {
   accessToken = tokens.accessToken;
   // Renew 30 seconds early so a request never leaves with a token about to expire.
   accessTokenExpiresAt = Date.now() + Math.max(tokens.expiresIn - 30, 5) * 1000;
@@ -94,12 +113,28 @@ async function postJson<T>(path: string, body: unknown): Promise<T> {
   });
   if (!response.ok) {
     const problem = await readProblem(response, `Request failed with status ${response.status}`);
-    throw new AuthError(problem.message, response.status);
+    throw new AuthError(problem.message, response.status, problem.code);
   }
   return (response.status === 204 ? undefined : await response.json()) as T;
 }
 
-const noLogin: AuthSettings = { loginRequired: false, registrationEnabled: false, googleEnabled: false };
+const noLogin: AuthSettings = {
+  loginRequired: false,
+  registrationEnabled: false,
+  googleEnabled: false,
+  twoStepAvailable: false,
+  emailCheckRequired: false
+};
+
+function finishSignIn(response: SignInResponse): SignInResult {
+  if (response.twoStep) {
+    return { twoStep: response.twoStep };
+  }
+  const tokens = response as TokenResponse;
+  storeTokens(tokens);
+  markSplashDue();
+  return { user: tokens.user };
+}
 
 /**
  * Asks the auth service whether sign-in is needed. When the auth service cannot be reached the
@@ -118,16 +153,46 @@ export async function fetchAuthSettings(): Promise<AuthSettings> {
   }
 }
 
-export async function login(email: string, password: string) {
-  const tokens = await postJson<TokenResponse>("/login", { email, password });
+export async function login(email: string, password: string): Promise<SignInResult> {
+  return finishSignIn(await postJson<SignInResponse>("/login", { email, password }));
+}
+
+/** Finishes a sign-in with a code from the authenticator app or a recovery code. */
+export async function completeTwoStep(challenge: string, code: string): Promise<AuthUser> {
+  const tokens = await postJson<TokenResponse>("/login/two-step", { challenge, code: code.trim() });
   storeTokens(tokens);
   markSplashDue();
   return tokens.user;
 }
 
-export async function register(email: string, password: string, displayName?: string) {
+/** Makes the account, then signs in, unless the server wants the email confirmed first. */
+export async function register(
+  email: string,
+  password: string,
+  displayName?: string
+): Promise<SignInResult | { checkEmail: true }> {
   await postJson<AuthUser>("/register", { email, password, displayName: displayName || undefined });
-  return login(email, password);
+  try {
+    return await login(email, password);
+  } catch (error) {
+    if (error instanceof AuthError && error.code === "EMAIL_NOT_VERIFIED") {
+      return { checkEmail: true };
+    }
+    throw error;
+  }
+}
+
+/** Sends a reset link when the address has an account. The answer is the same either way. */
+export function forgotPassword(email: string) {
+  return postJson<void>("/password/forgot", { email: email.trim() });
+}
+
+export function resetPassword(token: string, password: string) {
+  return postJson<void>("/password/reset", { token, password });
+}
+
+export function verifyEmail(token: string) {
+  return postJson<void>("/email/verify", { token });
 }
 
 /** Address that starts "Sign in with Google"; the browser comes back to /login/google. */
@@ -136,11 +201,30 @@ export function googleSignInUrl(redirectPath: string) {
 }
 
 /** Swaps the one-time code from the Google sign-in for tokens. Returns the page to open next. */
-export async function exchangeGoogleCode(code: string) {
-  const result = await postJson<{ tokens: TokenResponse; redirectPath: string }>("/google/exchange", { code });
-  storeTokens(result.tokens);
-  markSplashDue();
-  return result.redirectPath;
+export async function exchangeGoogleCode(code: string): Promise<{ redirectPath: string; result: SignInResult }> {
+  const answer = await postJson<{ tokens: SignInResponse; redirectPath: string }>("/google/exchange", { code });
+  return { redirectPath: answer.redirectPath, result: finishSignIn(answer.tokens) };
+}
+
+/** Reads the signed-in account again, such as after turning on two-step sign-in. */
+export async function reloadUser(): Promise<AuthUser | null> {
+  const session = readSession();
+  if (!session) return null;
+  const response = await authFetch(authUrl("/me"));
+  if (!response.ok) return session.user;
+  const user = (await response.json()) as AuthUser;
+  const latest = readSession();
+  if (latest) {
+    localStorage.setItem(sessionKey, JSON.stringify({ ...latest, user }));
+    notify(user);
+  }
+  return user;
+}
+
+/** Gets a fresh access token now, so a run of calls that follows won't need a renewal. */
+export async function freshAccessToken() {
+  accessToken = null;
+  return refreshSession();
 }
 
 export async function logout() {

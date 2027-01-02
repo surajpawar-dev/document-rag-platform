@@ -8,7 +8,8 @@ import {
   refreshSession,
   register as registerRequest,
   type AuthSettings,
-  type AuthUser
+  type AuthUser,
+  type SignInResult
 } from "../lib/auth";
 
 interface AuthState {
@@ -16,8 +17,8 @@ interface AuthState {
   ready: boolean;
   settings: AuthSettings;
   user: AuthUser | null;
-  login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName?: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<SignInResult>;
+  register: (email: string, password: string, displayName?: string) => Promise<SignInResult | { checkEmail: true }>;
   logout: () => Promise<void>;
 }
 
@@ -28,7 +29,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<AuthSettings>({
     loginRequired: false,
     registrationEnabled: false,
-    googleEnabled: false
+    googleEnabled: false,
+    twoStepAvailable: false,
+    emailCheckRequired: false
   });
   const [user, setUser] = useState<AuthUser | null>(currentUser());
 
@@ -52,13 +55,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
-    await loginRequest(email, password);
-  }, []);
+  const login = useCallback((email: string, password: string) => loginRequest(email, password), []);
 
-  const register = useCallback(async (email: string, password: string, displayName?: string) => {
-    await registerRequest(email, password, displayName);
-  }, []);
+  const register = useCallback(
+    (email: string, password: string, displayName?: string) => registerRequest(email, password, displayName),
+    []
+  );
 
   const logout = useCallback(async () => {
     await logoutRequest();

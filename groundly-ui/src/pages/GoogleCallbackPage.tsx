@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { AuthCard } from "../components/auth/AuthCard";
 import { exchangeGoogleCode } from "../lib/auth";
 
 /** The auth service sends the browser here after Google, with a one-time code in the fragment. */
@@ -21,26 +22,31 @@ export function GoogleCallbackPage() {
       return;
     }
     exchangeGoogleCode(code)
-      .then((redirectPath) => navigate(redirectPath || "/chat", { replace: true }))
+      .then(({ redirectPath, result }) => {
+        const from = redirectPath || "/chat";
+        if ("twoStep" in result) {
+          navigate("/login", { replace: true, state: { from, twoStep: result.twoStep } });
+        } else {
+          navigate(from, { replace: true });
+        }
+      })
       .catch((caught: unknown) =>
         setError(caught instanceof Error ? caught.message : "Google sign-in did not complete. Try again.")
       );
   }, [navigate]);
 
-  return (
-    <div className="auth-page">
-      <div className="auth-card glass-panel">
-        {error ? (
-          <>
-            <div className="error-box">{error}</div>
-            <Link className="primary-action" to="/login" replace>
-              Back to sign-in
-            </Link>
-          </>
-        ) : (
-          <p className="muted">Signing you in with Google…</p>
-        )}
+  return error ? (
+    <AuthCard title="Google sign-in did not finish">
+      <div className="error-box" role="alert">
+        {error}
       </div>
-    </div>
+      <Link className="primary-action" to="/login" replace>
+        Back to sign-in
+      </Link>
+    </AuthCard>
+  ) : (
+    <AuthCard title="Signing you in">
+      <p className="muted auth-status">Finishing your Google sign-in…</p>
+    </AuthCard>
   );
 }

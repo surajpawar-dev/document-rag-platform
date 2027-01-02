@@ -1,13 +1,9 @@
-import { CiteMark } from "../components/brand/CiteMark";
-import { markSizeFor } from "../components/brand/brandSize";
-import { Wordmark } from "../components/brand/Wordmark";
 import { useState, type FormEvent } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/AuthContext";
-import { googleSignInUrl } from "../lib/auth";
-
-/** Height of the name's capitals on the sign-in card; the mark is sized to match. */
-const BRAND_CAPS = 17;
+import { AuthCard } from "../components/auth/AuthCard";
+import { GoogleButton } from "../components/auth/GoogleButton";
+import { AuthError, completeTwoStep, forgotPassword, type SignInResult, type TwoStepChallenge } from "../lib/auth";
 
 const googleErrors: Record<string, string> = {
   google_cancelled: "Google sign-in was cancelled.",
@@ -19,19 +15,41 @@ const googleErrors: Record<string, string> = {
   account_disabled: "This account is turned off."
 };
 
-type Mode = "signin" | "register";
+type Mode = "signin" | "register" | "forgot" | "forgotSent" | "checkEmail" | "code";
+
+interface LoginState {
+  from?: string;
+  /** Set by the Google sign-in when the account still needs a code. */
+  twoStep?: TwoStepChallenge;
+  /** A short note to show once, such as after a password reset. */
+  notice?: string;
+}
+
+const titles: Record<Mode, { title: string; description: string }> = {
+  signin: { title: "Welcome back", description: "Sign in to continue to your chats and documents." },
+  register: { title: "Create your account", description: "Start asking questions about your documents." },
+  forgot: { title: "Reset your password", description: "Enter your email and we'll send you a link to set a new password." },
+  forgotSent: { title: "Check your email", description: "If there's an account for that address, a reset link is on its way." },
+  checkEmail: { title: "Confirm your email", description: "We sent you a link. Open it, then sign in here." },
+  code: { title: "Two-step sign-in", description: "Enter the 6-digit code from your authenticator app." }
+};
 
 export function LoginPage() {
   const { ready, settings, user, login, register } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
-  const from = (location.state as { from?: string } | null)?.from ?? "/chat";
+  const state = (location.state as LoginState | null) ?? {};
+  const from = state.from ?? "/chat";
   const googleError = new URLSearchParams(location.search).get("error");
 
-  const [mode, setMode] = useState<Mode>("signin");
+  const [mode, setMode] = useState<Mode>(state.twoStep ? "code" : "signin");
+  const [challenge, setChallenge] = useState<TwoStepChallenge | null>(state.twoStep ?? null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [code, setCode] = useState("");
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
+  const [notice, setNotice] = useState<string | null>(state.notice ?? null);
   const [error, setError] = useState<string | null>(
     googleError ? (googleErrors[googleError] ?? "Google sign-in did not complete. Try again.") : null
   );
@@ -41,60 +59,92 @@ export function LoginPage() {
     return <Navigate to={from} replace />;
   }
 
+  const switchTo = (next: Mode) => {
+    setMode(next);
+    setError(null);
+    setNotice(null);
+  };
+
+  const afterSignIn = (result: SignInResult) => {
+    if ("twoStep" in result) {
+      setChallenge(result.twoStep);
+      setCode("");
+      switchTo("code");
+      return;
+    }
+    navigate(from, { replace: true });
+  };
+
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError(null);
     setBusy(true);
     try {
       if (mode === "register") {
-        await register(email.trim(), password, displayName.trim());
+        const result = await register(email.trim(), password, displayName.trim());
+        if ("checkEmail" in result) {
+          setPassword("");
+          switchTo("checkEmail");
+        } else {
+          afterSignIn(result);
+        }
+      } else if (mode === "forgot") {
+        await forgotPassword(email);
+        switchTo("forgotSent");
+      } else if (mode === "code" && challenge) {
+        await completeTwoStep(challenge.challenge, code);
+        navigate(from, { replace: true });
       } else {
-        await login(email.trim(), password);
+        afterSignIn(await login(email.trim(), password));
       }
-      navigate(from, { replace: true });
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Sign-in failed. Try again.");
+      const message = caught instanceof Error ? caught.message : "Sign-in failed. Try again.";
+      if (mode === "code" && caught instanceof AuthError && caught.code === "TWO_STEP_SIGN_IN_EXPIRED") {
+        setPassword("");
+        setChallenge(null);
+        switchTo("signin");
+      }
+      setError(message);
     } finally {
       setBusy(false);
     }
   };
 
-  return (
-    <div className="auth-page">
-      <form className="auth-card glass-panel" onSubmit={submit}>
-        <div className="brand">
-          <span className="brand-mark" aria-hidden="true">
-            <CiteMark size={markSizeFor(BRAND_CAPS)} />
-          </span>
-          <span className="brand-name">
-            <Wordmark capHeight={BRAND_CAPS} />
-          </span>
-        </div>
-        <div className="auth-title">
-          <h1>{mode === "register" ? "Create your account" : "Welcome back"}</h1>
-          <p>{mode === "register" ? "Start asking questions about your documents." : "Sign in to continue to your chats and documents."}</p>
-        </div>
+  const { title, description } = titles[mode];
+  const showsPasswordForm = mode === "signin" || mode === "register";
 
-        {mode === "register" && (
-          <label>
-            <span>Name</span>
-            <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" />
-          </label>
-        )}
+  return (
+    <AuthCard title={title} description={description} onSubmit={(event) => void submit(event)}>
+      {notice ? (
+        <div className="notice-box" role="status">
+          {notice}
+        </div>
+      ) : null}
+
+      {mode === "register" && (
+        <label>
+          <span>Name</span>
+          <input value={displayName} onChange={(event) => setDisplayName(event.target.value)} autoComplete="name" />
+        </label>
+      )}
+      {(showsPasswordForm || mode === "forgot") && (
         <label>
           <span>Email</span>
-          <input
-            type="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            autoComplete="email"
-            required
-            autoFocus
-          />
+          <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" required autoFocus />
         </label>
-        <label>
-          <span>Password</span>
+      )}
+      {showsPasswordForm && (
+        <div className="auth-field">
+          <div className="label-row">
+            <label htmlFor="login-password">Password</label>
+            {mode === "signin" && (
+              <button type="button" className="link-button" onClick={() => switchTo("forgot")}>
+                Forgot password?
+              </button>
+            )}
+          </div>
           <input
+            id="login-password"
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
@@ -102,44 +152,79 @@ export function LoginPage() {
             minLength={mode === "register" ? 8 : undefined}
             required
           />
+        </div>
+      )}
+      {mode === "code" && (
+        <label>
+          <span>{useRecoveryCode ? "Recovery code" : "Code"}</span>
+          <input
+            className={useRecoveryCode ? undefined : "code-input"}
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+            inputMode={useRecoveryCode ? "text" : "numeric"}
+            autoComplete="one-time-code"
+            pattern={useRecoveryCode ? undefined : "[0-9 ]{6,7}"}
+            maxLength={useRecoveryCode ? 40 : 7}
+            placeholder={useRecoveryCode ? "xxxxx-xxxxx" : "123456"}
+            required
+            autoFocus
+          />
         </label>
+      )}
 
-        {error && <div className="error-box">{error}</div>}
+      {error && (
+        <div className="error-box" role="alert">
+          {error}
+        </div>
+      )}
 
+      {mode !== "forgotSent" && mode !== "checkEmail" && (
         <button className="primary-action" type="submit" disabled={busy || !ready}>
-          {busy ? "Please wait…" : mode === "register" ? "Create account" : "Sign in"}
+          {busy ? "Please wait…" : { signin: "Sign in", register: "Create account", forgot: "Send reset link", code: "Verify" }[mode]}
         </button>
+      )}
 
-        {settings.googleEnabled && (
-          <>
-            <div className="auth-divider">
-              <span>or</span>
-            </div>
-            <a className="google-button" href={googleSignInUrl(from)}>
-              <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true">
-                <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.7 17.7 9.5 24 9.5z" />
-                <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.4 5.7c4.3-4 6.9-9.9 6.9-17.1z" />
-                <path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.7l7.9-6.1z" />
-                <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.4-5.7c-2.1 1.4-4.8 2.3-8.5 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z" />
-              </svg>
-              Sign in with Google
-            </a>
-          </>
-        )}
+      {showsPasswordForm && settings.googleEnabled && (
+        <>
+          <div className="auth-divider">
+            <span>or</span>
+          </div>
+          <GoogleButton redirectPath={from} />
+        </>
+      )}
 
-        {settings.registrationEnabled && (
-          <button
-            type="button"
-            className="link-button"
-            onClick={() => {
-              setMode(mode === "register" ? "signin" : "register");
-              setError(null);
-            }}
-          >
-            {mode === "register" ? "Already have an account? Sign in" : "New here? Create an account"}
-          </button>
-        )}
-      </form>
-    </div>
+      {mode === "code" && (
+        <button
+          type="button"
+          className="link-button"
+          onClick={() => {
+            setUseRecoveryCode(!useRecoveryCode);
+            setCode("");
+            setError(null);
+          }}
+        >
+          {useRecoveryCode ? "Use a code from your app" : "Lost your phone? Use a recovery code"}
+        </button>
+      )}
+
+      {mode === "signin" && settings.registrationEnabled && (
+        <button type="button" className="link-button" onClick={() => switchTo("register")}>
+          New here? Create an account
+        </button>
+      )}
+      {mode !== "signin" && (
+        <button
+          type="button"
+          className={mode === "forgotSent" || mode === "checkEmail" ? "primary-action" : "link-button"}
+          onClick={() => {
+            setChallenge(null);
+            setCode("");
+            switchTo("signin");
+          }}
+        >
+          {mode === "register" ? "Already have an account? Sign in" : "Back to sign-in"}
+        </button>
+      )}
+    </AuthCard>
   );
 }

@@ -14,6 +14,8 @@ const ConflictsPage = lazy(() => pageLoaders.conflicts().then((module) => ({ def
 const DocumentsPage = lazy(() => pageLoaders.documents().then((module) => ({ default: module.DocumentsPage })));
 const GoogleCallbackPage = lazy(() => import("./pages/GoogleCallbackPage").then((module) => ({ default: module.GoogleCallbackPage })));
 const LoginPage = lazy(() => import("./pages/LoginPage").then((module) => ({ default: module.LoginPage })));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage").then((module) => ({ default: module.ResetPasswordPage })));
+const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage").then((module) => ({ default: module.VerifyEmailPage })));
 const SharedChatPage = lazy(() => import("./pages/SharedChatPage").then((module) => ({ default: module.SharedChatPage })));
 const WatchesPage = lazy(() => pageLoaders.watches().then((module) => ({ default: module.WatchesPage })));
 const SettingsPage = lazy(() => pageLoaders.settings().then((module) => ({ default: module.SettingsPage })));
@@ -24,6 +26,8 @@ export default function App() {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/login/google" element={<GoogleCallbackPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/share/:token" element={<SharedChatPage />} />
         <Route
           element={

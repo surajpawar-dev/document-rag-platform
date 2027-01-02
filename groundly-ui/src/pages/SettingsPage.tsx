@@ -1,7 +1,10 @@
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useAuth } from "../auth/AuthContext";
+import { AccountCard } from "../components/settings/AccountCard";
 import { ApiKeysCard } from "../components/settings/ApiKeysCard";
+import { MyDataCard } from "../components/settings/MyDataCard";
 import { SharedLinksCard } from "../components/settings/SharedLinksCard";
+import { TwoStepCard } from "../components/settings/TwoStepCard";
 import { UsageCard } from "../components/settings/UsageCard";
 import { VoiceCard } from "../components/settings/VoiceCard";
 import { PageHeader } from "../components/ui/PageHeader";
@@ -19,18 +22,19 @@ export function SettingsPage() {
 
   return (
     <div className="page-stack narrow">
-      <PageHeader title="Settings" description="Your account, voice, usage, API keys and how the app looks." />
+      <PageHeader title="Settings" description="Your account, sign-in, voice, usage, API keys, your data and how the app looks." />
 
       {user ? (
-        <section className="settings-section">
-          <h2>Account</h2>
-          <div className="settings-row">
-            <div>
-              <strong>{user.displayName || user.email}</strong>
-              {user.displayName ? <p>{user.email}</p> : null}
-            </div>
-          </div>
-        </section>
+        <>
+          <section className="settings-section">
+            <h2>Account</h2>
+            <AccountCard />
+          </section>
+          <section className="settings-section">
+            <h2>Two-step sign-in</h2>
+            <TwoStepCard />
+          </section>
+        </>
       ) : null}
 
       <section className="settings-section">
@@ -70,6 +74,13 @@ export function SettingsPage() {
         <section className="settings-section">
           <h2>API keys</h2>
           <ApiKeysCard />
+        </section>
+      ) : null}
+
+      {user ? (
+        <section className="settings-section">
+          <h2>Your data</h2>
+          <MyDataCard />
         </section>
       ) : null}
 
