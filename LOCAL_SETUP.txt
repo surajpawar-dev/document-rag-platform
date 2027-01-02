@@ -1,0 +1,133 @@
+GROUNDLY - LOCAL SETUP
+======================
+Everything runs in Docker on your machine. No AWS account is needed: LocalStack stands in for
+S3 and SQS, and the other secrets live in a local .env file. Full details are in README.md.
+
+
+1. INSTALL
+----------
+  Git 2.30+                      to clone with submodules
+  Docker 24+ with Compose v2     to run everything
+  Docker memory: 8 GB or more    OpenSearch and the models need it
+  Free disk: about 10 GB         images plus the models (llama3.1 is about 5 GB)
+  JDK 21                         only to run or build a service from source
+  Node.js 20+                    only to run the UI from source
+
+  Windows: Docker Desktop with the WSL 2 backend.
+  Linux:   sudo sysctl -w vm.max_map_count=262144    (OpenSearch needs it)
+
+
+2. CLONE
+--------
+  git clone --recurse-submodules https://github.com/surajpawar-dev/document-rag-platform.git
+  cd document-rag-platform
+
+  Already cloned without submodules, or the service folders are empty:
+    git submodule update --init --recursive
+
+  auth-service is a private repository, so your Git login needs access to it.
+
+
+3. FILL IN YOUR VALUES
+----------------------
+  scripts/setup-local.sh              creates .env from .env.example and asks for each value
+  scripts/setup-local.sh --check      only lists what is still missing
+  scripts/setup-local.sh --group mail asks for one group again
+
+  Groups: accounts, two-step, mail, google, slack, alerts, grafana, transcription.
+  All of them are optional. With none filled in, the platform still runs with local defaults.
+  .env is git-ignored and readable only by you. Never commit it.
+
+
+4. START
+--------
+  docker compose up -d --build
+  docker compose ps                   wait until every service shows "healthy"
+
+  The first start pulls two Ollama models, nomic-embed-text and llama3.1, which takes several
+  minutes. Follow it with:  docker compose logs -f ollama-pull
+
+  Stop:                    docker compose down
+  Stop and wipe all data:  docker compose down -v   (documents, databases, models)
+
+  Optional extras, added to the up command:
+    --profile cache          Redis question cache
+    --profile reranker       better ordering of sources
+    --profile scan           ClamAV virus scan of uploads
+    --profile observability  Jaeger, Prometheus, Grafana and alerts
+    --profile backup         database and search backups
+
+
+5. WHAT STANDS IN FOR AWS
+-------------------------
+  LocalStack (port 4566) runs S3 and SQS. On start, localstack/init/ready.d/init-aws.sh creates:
+    bucket  documents
+    queues  document-uploaded, document-ready, embedding-created, document-deleted
+            each with a -dlq dead-letter queue
+  PostgreSQL, OpenSearch and Ollama run as their own containers.
+  Secrets (signing keys, client secrets, passwords) come from .env, not from a secrets service.
+  Leave the AWS endpoint settings as they are; they point at LocalStack only on your machine.
+
+
+6. OPEN IT
+----------
+  UI                     http://localhost:3000
+  Sign in                admin@groundly.local / admin12345   (change it in .env before first start)
+  Upload service         http://localhost:8080
+  Processing service     http://localhost:8081
+  Embedding service      http://localhost:8082
+  Query service          http://localhost:8083
+  Auth service           http://localhost:8084
+  OpenSearch             http://localhost:9200
+  LocalStack             http://localhost:4566
+  Ollama                 http://localhost:11434
+  PostgreSQL             5433 processing, 5434 embedding, 5435 auth, 5436 query
+  Grafana                http://localhost:3001   (observability profile, admin / admin)
+  Jaeger                 http://localhost:16686  (observability profile)
+  Prometheus             http://localhost:9090   (observability profile)
+
+  To run without any sign-in, set SECURITY_JWT_ENABLED=false in .env.
+
+
+7. CHECK IT WORKS
+-----------------
+  Sign in, upload a small PDF, and wait for it to show INDEXED (a few seconds; longer on the
+  first run while the model loads). Then ask a question about it.
+
+
+8. RUN THE TESTS
+----------------
+  A service:   cd groundly-<name>-service && ./mvnw verify
+               (formatting, unit tests, Testcontainers integration tests, coverage gate;
+               Docker must be running)
+  The UI:      cd groundly-ui && npm ci && npm run lint && npm test
+  Compose:     docker compose config -q
+
+
+9. WORK ON ONE SERVICE
+----------------------
+  Stop the full platform first (docker compose down), because the ports overlap. Then:
+    cd groundly-<name>-service
+    docker compose up -d                                        its own databases and queues
+    ./mvnw spring-boot:run -Dspring-boot.run.profiles=local     the service from source
+
+  The UI from source:  cd groundly-ui && npm ci && npm run dev
+
+
+10. COMMON FIXES
+----------------
+  A container stays unhealthy      docker compose logs <service>; fix the first unhealthy one
+  opensearch keeps restarting      give Docker 8 GB; on Linux set vm.max_map_count (step 1)
+  QueueDoesNotExist / NoSuchBucket LocalStack's init script did not run. On Windows, keep LF
+                                   line endings on init-aws.sh (clone again if autocrlf changed it)
+  port is already allocated        another program or a service's own stack uses it; stop it
+  Empty service folders            git submodule update --init --recursive
+  Admin password is wrong          the admin is made only on the first start; use the old
+                                   password, or reset with docker compose down -v
+  401 from a service               the token expired (15 minutes); sign in again
+  Document stuck on READY          embedding is still retrying (about 3 minutes);
+                                   docker compose logs groundly-embedding-service
+  Document FAILED                  fix Ollama or OpenSearch, then reprocess it in the UI
+  First answer is slow             the model is loading; a smaller LLM_MODEL in .env helps
+  No Google button on sign-in      fill the google group in step 3, then
+                                   docker compose up -d groundly-auth-service

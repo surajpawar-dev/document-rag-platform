@@ -407,7 +407,7 @@ messages are deleted straight away so they don't block the queue.
 
 ## Run the whole platform
 
-From this folder:
+From this folder (a short version of every step is in [LOCAL_SETUP.txt](LOCAL_SETUP.txt)):
 
 ```bash
 scripts/setup-local.sh    # optional: asks for the values only you can fill in, saves them in .env
@@ -424,7 +424,7 @@ Stop with `docker compose down`. Add `-v` to also delete the documents, database
 This compose file is for local development. It uses:
 
 - LocalStack for S3 and SQS. `localstack/init/ready.d/init-aws.sh` creates the `documents`
-  bucket (with CORS for browser uploads) and the three queues with their dead-letter queues.
+  bucket (with CORS for browser uploads) and the four queues with their dead-letter queues.
 - Two PostgreSQL containers, for document processing and for embedding state.
 - OpenSearch (single node, security plugin off) for upload metadata and embedding vectors.
 - Ollama for embeddings and answers, plus a one-off container that pulls the models.
@@ -452,7 +452,7 @@ Do not use it unchanged for production.
 | http://localhost:16686 | Jaeger traces, only with `--profile observability` |
 | http://localhost:9090 | Prometheus, only with `--profile observability` |
 | http://localhost:3001 | Grafana (`admin` / `admin` unless `GRAFANA_ADMIN_PASSWORD` is set), only with `--profile observability` |
-| `localhost:5433`, `localhost:5434`, `localhost:5435` | PostgreSQL for processing, embeddings and auth |
+| `localhost:5433`, `localhost:5434`, `localhost:5435`, `localhost:5436` | PostgreSQL for processing, embeddings, auth and query |
 
 ### Settings
 
