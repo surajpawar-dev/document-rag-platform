@@ -72,27 +72,41 @@ export function groupCitations(sources: SourceChunk[]): Citation[] {
   return [...groups.values()].sort((left, right) => left.number - right.number);
 }
 
+/** Punctuation that stays on the same line as the citation before it. */
+const TRAILING_PUNCTUATION = /^[.,;:!?)\]\u201d\u2019\u00bb]+/;
+
 /**
- * Turns the answer's "[2]" and "[1, 3]" marks into links that open that source. Marks for numbers
- * the answer has no source for, and ordinary Markdown links, are left as they are.
+ * Turns the answer's "[2]" and "[1, 3]" marks into links that open those sources. Marks for numbers
+ * the answer has no source for, and ordinary Markdown links, are left as they are. The plain word
+ * before a mark becomes the link's text and the punctuation after it the link's title, so the mark
+ * is drawn with both and never wraps onto a line by itself.
  */
 export function linkCitations(markdown: string, known: Set<number>) {
-  return markdown.replace(/\[(\d+(?:\s*,\s*\d+)*)\](?!\()/g, (whole, list: string) => {
-    const numbers = list.split(",").map((part) => Number(part.trim()));
-    if (!numbers.every((number) => known.has(number))) {
-      return whole;
+  return markdown.replace(
+    /(?:(^|[\s(])([\p{L}\p{N}\p{Sc}%'\u2019.,-]{1,40})[ \t]?)?\[(\d+(?:\s*,\s*\d+)*)\](?!\()([.,;:!?)\]\u201d\u2019\u00bb]*)/gu,
+    (whole: string, lead: string | undefined, word: string | undefined, list: string, punctuation: string) => {
+      const numbers = list.split(",").map((part) => Number(part.trim()));
+      if (!numbers.every((number) => known.has(number))) {
+        return whole;
+      }
+      const title = punctuation ? ` "${punctuation}"` : "";
+      return `${lead ?? ""}[${word ?? ""}](${citationLink}${numbers.join(",")}${title})`;
     }
-    return numbers.map((number) => `[${number}](${citationLink}${number})`).join("");
-  });
+  );
 }
 
-/** The citation number a link made by linkCitations points to, if it is one. */
-export function citationOfLink(href: string | undefined) {
+/** The citation numbers a link made by linkCitations points to; empty for any other link. */
+export function citationsOfLink(href: string | undefined) {
   if (!href?.startsWith(citationLink)) {
-    return undefined;
+    return [];
   }
-  const number = Number(href.slice(citationLink.length));
-  return Number.isInteger(number) ? number : undefined;
+  const numbers = href.slice(citationLink.length).split(",").map(Number);
+  return numbers.every((number) => Number.isInteger(number) && number > 0) ? numbers : [];
+}
+
+/** The punctuation that linkCitations moved into a citation link's title. */
+export function trailingPunctuationOf(title: string | undefined) {
+  return title && TRAILING_PUNCTUATION.test(title) ? title : "";
 }
 
 /** Plain text of an answer without its [n] citation marks, for short previews. */

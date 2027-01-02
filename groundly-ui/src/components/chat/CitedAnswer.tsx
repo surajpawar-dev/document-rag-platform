@@ -1,6 +1,6 @@
-import { useMemo } from "react";
+import { Children, useMemo } from "react";
 import type { Components } from "react-markdown";
-import { type Citation, citationOfLink, linkCitations } from "../../lib/citations";
+import { type Citation, citationsOfLink, linkCitations, trailingPunctuationOf } from "../../lib/citations";
 import { prefetchSource } from "../../lib/pageCache";
 import { MarkdownAnswer } from "../markdown/MarkdownAnswer";
 
@@ -19,14 +19,30 @@ export function CitedAnswer({ content, citations, onOpen, streaming }: CitedAnsw
   );
   const components = useMemo<Components>(
     () => ({
-      a: ({ href, children }) => {
-        const number = citationOfLink(href);
-        const citation = number === undefined ? undefined : citations.find((candidate) => candidate.number === number);
-        if (citation) {
+      a: ({ href, title, children }) => {
+        const cited = citationsOfLink(href)
+          .map((number) => citations.find((candidate) => candidate.number === number))
+          .filter((citation): citation is Citation => citation !== undefined);
+        if (cited.length) {
+          // The word before the marks, the marks and the punctuation after them are one unit, so the
+          // line never breaks between them.
           return (
-            <button type="button" className="cite-marker" title={`${citation.fileName}${citation.page === undefined ? "" : `, page ${citation.page}`}`} onPointerDown={() => prefetchSource(citation)} onClick={() => onOpen(citation)}>
-              {citation.number}
-            </button>
+            <span className="cite-group">
+              {Children.count(children) > 0 ? <>{children} </> : null}
+              {cited.map((citation) => (
+                <button
+                  key={citation.number}
+                  type="button"
+                  className="cite-marker"
+                  title={`${citation.fileName}${citation.page === undefined ? "" : `, page ${citation.page}`}`}
+                  onPointerDown={() => prefetchSource(citation)}
+                  onClick={() => onOpen(citation)}
+                >
+                  {citation.number}
+                </button>
+              ))}
+              {trailingPunctuationOf(title)}
+            </span>
           );
         }
         return (
