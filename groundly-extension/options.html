@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Groundly extension settings</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="options.js"></script>
+  </head>
+  <body class="options">
+    <main>
+      <header class="options-head">
+        <img src="icons/mark.svg" alt="" width="28" height="28" />
+        <div>
+          <h1>Groundly for your browser</h1>
+          <p>Select text on any page, then press the Groundly button or right-click and choose Ask Groundly.</p>
+        </div>
+      </header>
+
+      <form id="settings" class="card" novalidate>
+        <div class="field">
+          <label for="server">Groundly address</label>
+          <input id="server" type="url" inputmode="url" autocomplete="url" placeholder="https://groundly.example.com" required />
+          <span class="field-hint">The address you open Groundly at in your browser.</span>
+        </div>
+        <div class="field">
+          <label for="api-key">Personal API key</label>
+          <input id="api-key" type="password" autocomplete="off" spellcheck="false" placeholder="gly_…" required />
+          <span class="field-hint">Make one in Groundly under Settings, then API keys. It stays on this computer.</span>
+        </div>
+        <p class="status" id="status" role="status"></p>
+        <div class="form-actions">
+          <button type="button" class="secondary" id="forget" hidden>Disconnect</button>
+          <button type="submit" class="primary" id="save">Save and connect</button>
+        </div>
+      </form>
+
+      <section class="card note">
+        <h2>If Groundly turns the extension away</h2>
+        <p>The server has to allow this extension by its address. Whoever runs Groundly adds it to <code>CORS_ALLOWED_ORIGINS</code> and restarts the services:</p>
+        <div class="copy-row">
+          <code id="origin"></code>
+          <button type="button" class="secondary small" id="copy-origin">Copy</button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

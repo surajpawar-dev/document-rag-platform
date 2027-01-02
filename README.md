@@ -224,6 +224,13 @@ Tokens made from a key never carry the admin role and cannot make or revoke keys
 stops it at once. `AUTH_API_KEYS_ENABLED`, `AUTH_API_KEYS_MAX_PER_USER` (default 10) and
 `AUTH_API_KEYS_MAX_LIFETIME_DAYS` (default 365) control them.
 
+### Browser extension
+
+`groundly-extension` asks your documents about text selected on any web page, from the toolbar,
+**Alt+G** or the right-click menu, and signs in with a personal API key. Load it unpacked from
+`chrome://extensions` and add the `chrome-extension://<id>` address its settings page shows to
+`CORS_ALLOWED_ORIGINS`. See [groundly-extension/README.md](groundly-extension/README.md).
+
 ### Speaking a question
 
 The microphone by the question box turns speech into text. Hold it and talk, then let go; or tap
@@ -661,7 +668,7 @@ Each repository runs its own checks on GitHub Actions for every pull request and
 | Each service | `./mvnw verify`: formatting check, unit tests, Testcontainers integration tests and the JaCoCo coverage gate (80% of lines, 65% of branches). Then the coverage report is uploaded and the Docker image is built |
 | Each service, separate job | OWASP dependency scan. It fails on a known vulnerability scored 7 or higher, and also runs every Monday |
 | Each service, optional | Sonar analysis, when the repository has a `SONAR_TOKEN` secret and a `SONAR_HOST_URL` variable |
-| This one | UI lint, type check and build, the UI image, `docker compose config`, and a check that every submodule is checked out |
+| This one | UI lint, type check and build, the browser extension's tests, the UI image, `docker compose config`, and a check that every submodule is checked out |
 | This one, separate workflow | Answer quality: starts the platform, asks the questions in `eval/` and fails when retrieval drops below `eval/baseline.json`. Runs on pull requests and pushes to `main` (see [Answer quality](#answer-quality)) |
 
 Repository settings that the services' CI reads, all optional:

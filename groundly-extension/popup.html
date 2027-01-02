@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Ask Groundly</title>
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="popup.js"></script>
+  </head>
+  <body class="popup">
+    <header class="bar">
+      <span class="brand"><img src="icons/mark.svg" alt="" width="18" height="18" /><span>Groundly</span></span>
+      <button type="button" class="icon-button" id="open-settings" title="Settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.6 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.6-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1Z" /></svg>
+      </button>
+    </header>
+
+    <section class="setup" id="setup" hidden>
+      <h1>Connect to Groundly</h1>
+      <p>Add your Groundly address and a personal API key, and you can ask your documents about anything you read.</p>
+      <button type="button" class="primary" id="start-setup">Set up</button>
+    </section>
+
+    <form class="ask" id="ask" hidden>
+      <div class="selection" id="selection" hidden>
+        <div class="selection-head">
+          <span class="selection-label" id="selection-label">Selected text</span>
+          <button type="button" class="link-button" id="clear-selection">Remove</button>
+        </div>
+        <blockquote id="selection-text"></blockquote>
+      </div>
+      <label class="visually-hidden" for="question">Question</label>
+      <textarea id="question" rows="2" maxlength="1200" placeholder="Ask about this, or anything in your documents"></textarea>
+      <div class="ask-row">
+        <span class="hint" id="hint">Enter to ask, Shift+Enter for a new line</span>
+        <button type="submit" class="primary" id="ask-button">Ask</button>
+      </div>
+    </form>
+
+    <section class="answer" id="answer" hidden aria-live="polite">
+      <div class="grounding" id="grounding" hidden>
+        <span class="grounding-dot" aria-hidden="true"></span>
+        <strong id="grounding-label"></strong>
+        <span id="grounding-score"></span>
+        <span class="grounding-detail" id="grounding-detail"></span>
+      </div>
+      <div class="answer-text" id="answer-text"></div>
+      <div class="thinking" id="thinking" hidden><span></span><span></span><span></span></div>
+      <p class="error" id="error" role="alert" hidden></p>
+      <ol class="sources" id="sources" hidden></ol>
+      <div class="answer-actions" id="answer-actions" hidden>
+        <button type="button" class="link-button" id="copy-answer">Copy answer</button>
+        <a id="open-groundly" target="_blank" rel="noopener noreferrer">Open Groundly</a>
+      </div>
+    </section>
+  </body>
+</html>

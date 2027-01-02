@@ -264,7 +264,7 @@ services:
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
       GOOGLE_REDIRECT_URI: ${GOOGLE_REDIRECT_URI:-http://localhost:3000/auth-api/oauth2/google/callback}
       AUTH_UI_BASE_URL: ${AUTH_UI_BASE_URL:-http://localhost:3000}
-      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
     volumes:
       - "auth-keys:/keys"
     ports:
@@ -298,7 +298,7 @@ services:
       # Asked for each person's storage use, to keep them within STORAGE_LIMIT_BYTES.
       DOCUMENT_PROCESSING_BASE_URL: http://groundly-document-processing-service:8080
       DOCUMENT_PROCESSING_LANGUAGE: en
-      CORS_ALLOWED_ORIGINS: http://localhost:3000,http://localhost:5173
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
     ports:
       - "8080:8080"
     healthcheck: *spring-healthcheck
@@ -403,6 +403,8 @@ services:
       SAVED_ANSWERS_TIME_TO_LIVE: ${SAVED_ANSWERS_TIME_TO_LIVE:-PT6H}
       QUESTION_DAILY_LIMIT: ${QUESTION_DAILY_LIMIT:-300}
       USAGE_TIME_ZONE: ${USAGE_TIME_ZONE:-UTC}
+      # The browser extension calls the API from its own origin, chrome-extension://<its id>.
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
     # Lets the query service reach a transcription server running on this machine.
     extra_hosts:
       - "host.docker.internal:host-gateway"

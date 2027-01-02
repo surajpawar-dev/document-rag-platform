@@ -37,6 +37,25 @@ jobs:
       - name: Build the UI image
         run: docker build --tag groundly-ui:ci .
 
+  extension:
+    name: Browser extension tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: groundly-extension
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      # Plain JavaScript with no dependencies, so there is nothing to install.
+      - run: npm test
+
   compose:
     name: Compose file and submodules
     runs-on: ubuntu-latest
