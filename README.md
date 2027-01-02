@@ -405,7 +405,7 @@ messages are deleted straight away so they don't block the queue.
 From this folder:
 
 ```bash
-cp .env.example .env      # optional: change the models, the admin login or turn login off
+scripts/setup-local.sh    # optional: asks for the values only you can fill in, saves them in .env
 docker compose up -d --build
 docker compose ps         # every service should become "healthy"
 ```
@@ -453,6 +453,29 @@ Do not use it unchanged for production.
 
 Copy `.env.example` to `.env` next to `docker-compose.yml`; Docker Compose reads it by itself.
 `.env` is git-ignored.
+
+### Filling in your own values
+
+`scripts/setup-local.sh` goes through everything that is still pending on your side and saves the
+answers in `.env`, the one place every local value lives:
+
+| Group | What it asks for | Needed? |
+| --- | --- | --- |
+| `accounts` | A new admin password and new service secrets (it can make random ones) | Yes, before real use |
+| `two-step` | The two-step sign-in key (it makes one) | Yes, before real use |
+| `mail` | SMTP server, user, password and sender for reset and confirmation emails | Optional |
+| `google` | Google OAuth client ID and secret | Optional |
+| `slack` | Slack signing secret, bot token and the API key the app answers with | Optional |
+| `alerts` | A Slack incoming webhook for alerts (written to a git-ignored Alertmanager file) | Optional |
+| `grafana` | A Grafana admin password (it can make one) | Optional |
+| `transcription` | The address of a transcription server | Optional |
+
+Each step says what the value is and where to get it, and Enter skips it. Answers already in
+`.env` are kept, so run it again whenever you like. `scripts/setup-local.sh --check` only lists
+what is still pending, and `--group mail` goes through one group again. It writes `.env` with
+owner-only permissions and stops if `.env` is not git-ignored. AWS keys are not needed locally,
+because the services use LocalStack. Values for sit, uat and prod live in AWS Secrets Manager, not
+in a file.
 
 | Variable | Default | What it changes |
 | --- | --- | --- |
@@ -647,7 +670,8 @@ TRACING_EXPORT_ENABLED=true docker compose --profile observability up -d
 ### Alerts
 
 Prometheus checks the rules in `observability/prometheus/alerts.yml` and sends firing alerts to
-**Alertmanager** at http://localhost:9093:
+**Alertmanager** at http://localhost:9093. To get them in Slack, run `scripts/setup-local.sh --group
+alerts`:
 
 | Alert | Fires when |
 | --- | --- |

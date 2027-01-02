@@ -4,3 +4,6 @@ __pycache__/
 
 # Local database backups
 /backups/
+
+# Local alert settings written by scripts/setup-local.sh
+/observability/alertmanager/alertmanager.local.yml
