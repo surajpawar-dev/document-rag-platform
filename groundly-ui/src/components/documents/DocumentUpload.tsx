@@ -2,6 +2,8 @@ import { CheckCircle2, FolderUp, Link2, RotateCcw, UploadCloud, X, XCircle } fro
 import { type DragEvent, type FormEvent, useEffect, useRef, useState } from "react";
 import { ACCEPTED_FILE_TYPES, isAcceptedFile } from "../../lib/fileTypes";
 import { droppedFiles, type PickedFile, pickedFiles } from "../../lib/folderFiles";
+import { describeProblems, type FileProblem, findProblem, limitsFrom, type UploadLimits } from "../../lib/uploadChecks";
+import { getUploadUsage } from "../../lib/usageApi";
 import { LinkImport } from "./LinkImport";
 
 type ItemStatus = "waiting" | "uploading" | "done" | "failed";
@@ -43,7 +45,21 @@ export function DocumentUpload({ onUpload, onImportLink }: DocumentUploadProps) 
   const [linkOpen, setLinkOpen] = useState(false);
   const folderInput = useRef<HTMLInputElement>(null);
   const itemsRef = useRef(items);
+  const limitsRef = useRef<UploadLimits | undefined>(undefined);
   itemsRef.current = items;
+
+  useEffect(() => {
+    // The size limit lets a too-large file be refused here, before any of it is sent.
+    let active = true;
+    getUploadUsage()
+      .then((usage) => {
+        if (active) limitsRef.current = limitsFrom(usage);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     // React has no prop for folder picking, so the attribute is set by hand.
@@ -53,15 +69,24 @@ export function DocumentUpload({ onUpload, onImportLink }: DocumentUploadProps) 
   const update = (id: string, change: Partial<UploadItem>) =>
     setItems((current) => current.map((item) => (item.id === id ? { ...item, ...change } : item)));
 
-  const add = (picked: PickedFile[]) => {
-    const accepted = picked.filter(({ file }) => isAcceptedFile(file));
-    const skipped = picked.length - accepted.length;
+  const add = async (picked: PickedFile[]) => {
+    const known = picked.filter(({ file }) => isAcceptedFile(file));
+    const skipped = picked.length - known.length;
+    const limits = limitsRef.current;
+    const found = await Promise.all(known.map(async (entry) => ({ entry, problem: await findProblem(entry.file, limits) })));
+    const problems = new Map<FileProblem, string[]>();
+    for (const { entry, problem } of found) {
+      if (problem) problems.set(problem, [...(problems.get(problem) ?? []), entry.file.name]);
+    }
+    const accepted = found.filter(({ problem }) => !problem).map(({ entry }) => entry);
     const room = Math.max(0, MAX_FILES - itemsRef.current.filter((item) => item.status !== "done").length);
     const taken = accepted.slice(0, room);
     const messages: string[] = [];
     if (skipped > 0) {
       messages.push(`Skipped ${skipped} ${skipped === 1 ? "file that is" : "files that are"} not PDF, Word, text, Markdown or HTML.`);
     }
+    const problemText = describeProblems(problems, limits);
+    if (problemText) messages.push(problemText);
     if (accepted.length > taken.length) {
       messages.push(`Only ${MAX_FILES} files can wait at once, so ${accepted.length - taken.length} were left out.`);
     }
@@ -102,7 +127,7 @@ export function DocumentUpload({ onUpload, onImportLink }: DocumentUploadProps) 
   const onDrop = async (event: DragEvent) => {
     event.preventDefault();
     setDragging(false);
-    add(await droppedFiles(event.dataTransfer));
+    await add(await droppedFiles(event.dataTransfer));
   };
 
   const waiting = items.filter((item) => item.status === "waiting" || item.status === "failed").length;
@@ -129,7 +154,7 @@ export function DocumentUpload({ onUpload, onImportLink }: DocumentUploadProps) 
             multiple
             accept={ACCEPTED_FILE_TYPES}
             onChange={(event) => {
-              add(pickedFiles(event.target.files));
+              void add(pickedFiles(event.target.files));
               event.target.value = "";
             }}
           />
@@ -142,7 +167,7 @@ export function DocumentUpload({ onUpload, onImportLink }: DocumentUploadProps) 
             type="file"
             multiple
             onChange={(event) => {
-              add(pickedFiles(event.target.files));
+              void add(pickedFiles(event.target.files));
               event.target.value = "";
             }}
           />

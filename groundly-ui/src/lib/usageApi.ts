@@ -8,6 +8,8 @@ export interface UploadUsage {
   storageBytes: number;
   storageLimitBytes: number;
   resetsAt: string;
+  /** The largest single file; missing from older upload services. */
+  maxFileSizeBytes?: number;
 }
 
 /** Questions asked today, as the query service counts them. A limit of 0 means there is none. */
