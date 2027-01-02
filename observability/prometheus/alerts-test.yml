@@ -1,0 +1,82 @@
+# Checks the alert rules fire when they should: promtool test rules alerts-test.yml
+rule_files:
+  - alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - interval: 1m
+    input_series:
+      - series: 'up{job="groundly-services", instance="groundly-query-service:8080"}'
+        values: "1 1 0 0 0 0"
+      - series: 'groundly_sqs_queue_messages{instance="groundly-embedding-service:8080", queue="document-ready", state="waiting"}'
+        values: "150x20"
+      - series: 'groundly_sqs_queue_messages{instance="groundly-embedding-service:8080", queue="document-ready-dlq", state="waiting"}'
+        values: "0 0 3x10"
+      - series: 'groundly_sqs_queue_messages{instance="groundly-document-processing-service:8080", queue="embedding-created", state="waiting"}'
+        values: "40x20"
+    alert_rule_test:
+      - eval_time: 5m
+        alertname: ServiceDown
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: groundly-services
+              instance: groundly-query-service:8080
+            exp_annotations:
+              summary: "groundly-query-service:8080 is not answering"
+              description: "Prometheus could not read groundly-query-service:8080/actuator/prometheus for 2 minutes."
+      - eval_time: 3m
+        alertname: ServiceDown
+        exp_alerts: []
+      - eval_time: 16m
+        alertname: QueueBackingUp
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: groundly-embedding-service:8080
+              queue: document-ready
+              state: waiting
+            exp_annotations:
+              summary: "Queue document-ready has had over 100 waiting messages for 15 minutes"
+              description: "150 messages are waiting. The service that reads it is down, slow or failing."
+      - eval_time: 8m
+        alertname: DeadLetters
+        exp_alerts:
+          - exp_labels:
+              severity: warning
+              instance: groundly-embedding-service:8080
+              queue: document-ready-dlq
+              state: waiting
+            exp_annotations:
+              summary: "3 messages gave up and went to document-ready-dlq"
+              description: "Each one failed every retry. Check the service logs, fix the cause, then move them back to the main queue."
+
+  - interval: 1h
+    input_series:
+      - series: 'groundly_backup_last_success_timestamp_seconds{job="groundly-backup"}'
+        values: "0x30"
+      - series: 'groundly_backup_last_failure_timestamp_seconds{job="groundly-backup"}'
+        values: "_x2 7200x28"
+    alert_rule_test:
+      - eval_time: 1h
+        alertname: BackupTooOld
+        exp_alerts: []
+      - eval_time: 27h
+        alertname: BackupTooOld
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: groundly-backup
+            exp_annotations:
+              summary: "The last good backup is 1d 3h 0m 0s old"
+              description: "The daily backup has not finished for over a day. Check the backup service's logs."
+      - eval_time: 3h
+        alertname: BackupFailed
+        exp_alerts:
+          - exp_labels:
+              severity: critical
+              job: groundly-backup
+            exp_annotations:
+              summary: "The last backup failed"
+              description: "Run it by hand with 'docker compose --profile backup run --rm backup now' to see the error."

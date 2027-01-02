@@ -126,8 +126,8 @@ CREATE DATABASE embedding OWNER embedding;
 | Service | S3 (bucket objects) | SQS |
 | --- | --- | --- |
 | `groundly-upload-service` | `s3:PutObject`, `s3:GetObject`, `s3:AbortMultipartUpload`, `s3:ListMultipartUploadParts` | `sqs:SendMessage` on `document-uploaded` |
-| `groundly-document-processing-service` | `s3:GetObject` | `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` on `document-uploaded` and `embedding-created`; `sqs:SendMessage` on `document-ready` |
-| `groundly-embedding-service` | none | `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` on `document-ready`; `sqs:SendMessage` on `embedding-created` |
+| `groundly-document-processing-service` | `s3:GetObject` | `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` on `document-uploaded` and `embedding-created`; `sqs:SendMessage` on `document-ready`; `sqs:GetQueueAttributes` on the two queues it reads and their `-dlq` queues |
+| `groundly-embedding-service` | none | `sqs:ReceiveMessage`, `sqs:DeleteMessage`, `sqs:ChangeMessageVisibility` on `document-ready`; `sqs:SendMessage` on `embedding-created`; `sqs:GetQueueAttributes` on `document-ready` and `document-ready-dlq` |
 | `groundly-query-service` | none | none |
 
 Each service README has the matching IAM policy as JSON.
@@ -616,6 +616,32 @@ TRACING_EXPORT_ENABLED=true docker compose --profile observability up -d
   - requests, latency and errors for each service
   - queue messages, the outbox, chunks embedded and model and search times
   - the question cache, circuit breakers, heap and threads
+
+### Alerts
+
+Prometheus checks the rules in `observability/prometheus/alerts.yml` and sends firing alerts to
+**Alertmanager** at http://localhost:9093:
+
+| Alert | Fires when |
+| --- | --- |
+| `ServiceDown` | A service has not answered for 2 minutes |
+| `HighServerErrorRate` | Over 5% of a service's requests return a 5xx for 10 minutes |
+| `QueueBackingUp` | A queue has had over 100 waiting messages for 15 minutes |
+| `DeadLetters` | Any message is in a dead-letter queue |
+| `QueueSizeUnknown` | A service cannot read a queue's size for 15 minutes |
+| `OutboxStuck` | A service has over 50 events it cannot send to SQS for 10 minutes |
+| `EmbeddingJobsFailing` | More than 5 embedding jobs fail in 15 minutes |
+| `BackupTooOld` | The last good backup is over 26 hours old |
+| `BackupFailed` | The last backup failed |
+
+The processing and embedding services publish each queue's size, and its `-dlq` dead-letter
+queue's, as `groundly_sqs_queue_messages` every minute (`SQS_DEAD_LETTER_SUFFIX` changes the
+suffix; blank turns it off). In AWS they need `sqs:GetQueueAttributes` on those queues. The backup
+service reports each run to the **Pushgateway** at http://localhost:9091.
+
+Out of the box, alerts only show in Alertmanager and Grafana. To get them in Slack or by email,
+fill in a receiver in `observability/alertmanager/alertmanager.yml`. CI tests the rules with
+`observability/prometheus/alerts-test.yml`.
 
 Health checks, metric scrapes, login checks and the queue pollers' timers are left out of traces,
 so a trace only shows real work. Each log line carries `[traceId-spanId]`, so you can go from a

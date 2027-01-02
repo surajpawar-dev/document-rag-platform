@@ -13,8 +13,20 @@ set -eu
 : "${BACKUP_S3_BUCKET:=}"
 : "${BACKUP_S3_PREFIX:=groundly-backups}"
 : "${AWS_S3_ENDPOINT:=}"
+: "${PUSHGATEWAY_URL:=}"
 
 log() { echo "$(date -u +%H:%M:%S) backup: $*" >&2; }
+
+# Pushes the time of this success or failure, so an alert fires when backups stop. Never fails the
+# backup itself, since the metrics stack may not be running.
+report() {
+    [ -n "$PUSHGATEWAY_URL" ] || return 0
+    metric="groundly_backup_last_$1_timestamp_seconds"
+    printf '# TYPE %s gauge\n%s %s\n' "$metric" "$metric" "$(date +%s)" \
+        | curl -fsS --max-time 10 --data-binary @- "$PUSHGATEWAY_URL/metrics/job/groundly-backup" \
+            >/dev/null 2>&1 || log "could not report the $1 to $PUSHGATEWAY_URL"
+}
+trap 'status=$?; [ "$status" -eq 0 ] || report failure' EXIT
 
 name=$(date -u +%Y%m%dT%H%M%SZ)
 target="$BACKUP_DIR/$name"
@@ -75,5 +87,6 @@ if [ -n "$OPENSEARCH_URL" ]; then
     done
 fi
 
+report success
 log "done: $name"
 echo "$name"

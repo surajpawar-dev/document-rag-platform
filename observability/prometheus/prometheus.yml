@@ -3,6 +3,14 @@ global:
   scrape_interval: 15s
   evaluation_interval: 15s
 
+rule_files:
+  - alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: [alertmanager:9093]
+
 scrape_configs:
   - job_name: groundly-services
     metrics_path: /actuator/prometheus
@@ -13,3 +21,9 @@ scrape_configs:
           - groundly-document-processing-service:8080
           - groundly-embedding-service:8080
           - groundly-query-service:8080
+
+  # The backup service pushes the time of its last good and last failed backup here.
+  - job_name: groundly-backup
+    honor_labels: true
+    static_configs:
+      - targets: [pushgateway:9091]

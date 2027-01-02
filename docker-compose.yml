@@ -168,6 +168,8 @@ services:
         auth=auth-db:5432:auth:auth:auth
       OPENSEARCH_URL: http://opensearch:9200
       BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      # With the observability profile running, each backup reports here for the backup alerts.
+      PUSHGATEWAY_URL: ${BACKUP_PUSHGATEWAY_URL:-http://pushgateway:9091}
     volumes:
       - "${BACKUP_HOST_DIR:-./backups}:/backups"
       - "opensearch-snapshots:/snapshots"
@@ -253,9 +255,27 @@ services:
       - --storage.tsdb.retention.time=7d
     volumes:
       - "./observability/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro"
+      - "./observability/prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro"
       - "prometheus-data:/prometheus"
     ports:
       - "9090:9090"
+
+  alertmanager:
+    image: prom/alertmanager:v0.35.1
+    profiles: ["observability"]
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    volumes:
+      - "./observability/alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro"
+    ports:
+      - "9093:9093"
+
+  # Holds the backup service's last good and last failed times for Prometheus to read.
+  pushgateway:
+    image: prom/pushgateway:v1.11.5
+    profiles: ["observability"]
+    ports:
+      - "9091:9091"
 
   grafana:
     image: grafana/grafana:11.3.0

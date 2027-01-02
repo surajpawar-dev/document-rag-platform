@@ -1,0 +1,87 @@
+# Alert rules. Prometheus checks them every 15 seconds and sends firing alerts to Alertmanager.
+# Thresholds are starting points: tune them once you know your normal traffic.
+groups:
+  - name: services
+    rules:
+      - alert: ServiceDown
+        expr: up{job="groundly-services"} == 0
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.instance }} is not answering"
+          description: "Prometheus could not read {{ $labels.instance }}/actuator/prometheus for 2 minutes."
+
+      - alert: HighServerErrorRate
+        expr: >-
+          sum by (instance) (rate(http_server_requests_seconds_count{status=~"5.."}[5m]))
+          / sum by (instance) (rate(http_server_requests_seconds_count[5m])) > 0.05
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} fails more than 5% of requests"
+          description: "{{ $value | humanizePercentage }} of requests returned a 5xx over the last 10 minutes."
+
+  - name: queues
+    rules:
+      - alert: QueueBackingUp
+        expr: min_over_time(groundly_sqs_queue_messages{state="waiting", queue!~".*-dlq"}[15m]) > 100
+        labels:
+          severity: warning
+        annotations:
+          summary: "Queue {{ $labels.queue }} has had over 100 waiting messages for 15 minutes"
+          description: "{{ $value }} messages are waiting. The service that reads it is down, slow or failing."
+
+      - alert: DeadLetters
+        expr: groundly_sqs_queue_messages{state="waiting", queue=~".*-dlq"} > 0
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value }} messages gave up and went to {{ $labels.queue }}"
+          description: "Each one failed every retry. Check the service logs, fix the cause, then move them back to the main queue."
+
+      - alert: QueueSizeUnknown
+        expr: groundly_sqs_queue_messages == -1
+        for: 15m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} cannot read the size of {{ $labels.queue }}"
+          description: "The queue is missing or the service lacks sqs:GetQueueAttributes on it."
+
+      - alert: OutboxStuck
+        expr: groundly_outbox_pending > 50
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.instance }} has {{ $value }} events it cannot send"
+          description: "Events are saved but not reaching SQS. Check the queue settings and the service's access to SQS."
+
+      - alert: EmbeddingJobsFailing
+        expr: increase(embedding_jobs_failed_total[15m]) > 5
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $value | humanize }} embedding jobs failed in 15 minutes"
+          description: "Documents are not becoming searchable. Check the embedding model and OpenSearch."
+
+  - name: backups
+    rules:
+      - alert: BackupTooOld
+        expr: time() - groundly_backup_last_success_timestamp_seconds > 26 * 3600
+        labels:
+          severity: critical
+        annotations:
+          summary: "The last good backup is {{ $value | humanizeDuration }} old"
+          description: "The daily backup has not finished for over a day. Check the backup service's logs."
+
+      - alert: BackupFailed
+        expr: groundly_backup_last_failure_timestamp_seconds > groundly_backup_last_success_timestamp_seconds
+        labels:
+          severity: critical
+        annotations:
+          summary: "The last backup failed"
+          description: "Run it by hand with 'docker compose --profile backup run --rm backup now' to see the error."

@@ -121,6 +121,18 @@ jobs:
           -v "$PWD/observability/prometheus:/config:ro"
           prom/prometheus:v2.55.1 check config /config/prometheus.yml
 
+      - name: Test the alert rules
+        run: >-
+          docker run --rm --entrypoint promtool -w /config
+          -v "$PWD/observability/prometheus:/config:ro"
+          prom/prometheus:v2.55.1 test rules alerts-test.yml
+
+      - name: Check the Alertmanager settings
+        run: >-
+          docker run --rm --entrypoint amtool
+          -v "$PWD/observability/alertmanager:/config:ro"
+          prom/alertmanager:v0.35.1 check-config /config/alertmanager.yml
+
       - name: Check the dashboard and the S3 settings files parse
         run: |
           python3 -c "import json; json.load(open('observability/grafana/dashboards/groundly.json'))"
