@@ -31,6 +31,8 @@ jobs:
 
       - run: npm ci
       - run: npm run lint
+      # Unit tests for the helpers and components, in a browser-like page.
+      - run: npm test
       # Type-checks with tsc, then builds the production files.
       - run: npm run build
 

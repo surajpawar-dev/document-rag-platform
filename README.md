@@ -564,7 +564,9 @@ The dev server forwards `/upload-api`, `/documents-api`, `/embedding-api`, `/que
 `/auth-api` to `localhost:8080` through `8084`, so start the services first (the whole platform,
 or only the ones you need). The UI asks the auth service whether sign-in is needed; when the auth
 service is not running, it opens without a sign-in page, so run the other services with login off
-too. `npm run build` type-checks and builds the production files into `dist/`.
+too. `npm run build` type-checks and builds the production files into `dist/`. `npm test` runs the
+unit tests with Vitest in a browser-like page; each test sits next to the file it checks, as
+`*.test.ts` or `*.test.tsx`.
 
 A chat can be saved with the buttons above it: **Download as Markdown** writes a `.md` file, and
 **Save as PDF** opens the print dialog with a clean page of the chat. Both keep every question and
@@ -785,7 +787,7 @@ Each repository runs its own checks on GitHub Actions for every pull request and
 | Each service | A check that no migration already on `main` was changed, then `./mvnw verify`: formatting check, unit tests, Testcontainers integration tests and the JaCoCo coverage gate (80% of lines, 65% of branches). Then the coverage report is uploaded and the Docker image is built |
 | Each service, separate job | OWASP dependency scan. It fails on a known vulnerability scored 7 or higher, and also runs every Monday |
 | Each service, optional | Sonar analysis, when the repository has a `SONAR_TOKEN` secret and a `SONAR_HOST_URL` variable |
-| This one | UI lint, type check and build, the browser extension's tests, the UI image, `docker compose config`, a check that every submodule is checked out, and the backup and restore drill |
+| This one | UI lint, unit tests, type check and build, the browser extension's tests, the UI image, `docker compose config`, a check that every submodule is checked out, and the backup and restore drill |
 | This one, separate workflow | Answer quality: starts the platform, asks the questions in `eval/` and fails when retrieval drops below `eval/baseline.json`. Runs on pull requests and pushes to `main` (see [Answer quality](#answer-quality)) |
 
 Repository settings that the services' CI reads, all optional:
