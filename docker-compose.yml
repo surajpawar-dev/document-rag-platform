@@ -50,7 +50,7 @@ x-spring-healthcheck: &spring-healthcheck
 
 services:
   localstack:
-    image: localstack/localstack:3
+    image: localstack/localstack:3.8.1
     environment:
       SERVICES: s3,sqs
       AWS_DEFAULT_REGION: us-east-1
@@ -67,16 +67,19 @@ services:
       retries: 30
 
   opensearch:
-    image: opensearchproject/opensearch:2
+    image: opensearchproject/opensearch:2.19.9
     environment:
       discovery.type: single-node
       plugins.security.disabled: "true"
       DISABLE_INSTALL_DEMO_CONFIG: "true"
       OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g"
+      # Where snapshots go; the backup service copies them on to S3.
+      path.repo: /snapshots
     ports:
       - "9200:9200"
     volumes:
       - "opensearch-data:/usr/share/opensearch/data"
+      - "opensearch-snapshots:/snapshots"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS 'http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=5s' >/dev/null || exit 1"]
       interval: 15s
@@ -84,7 +87,7 @@ services:
       retries: 30
 
   document-processing-db:
-    image: postgres:16
+    image: postgres:16.16
     environment:
       POSTGRES_DB: document_processing
       POSTGRES_USER: document_processing
@@ -100,7 +103,7 @@ services:
       retries: 10
 
   embedding-db:
-    image: postgres:16
+    image: postgres:16.16
     environment:
       POSTGRES_DB: embedding
       POSTGRES_USER: embedding
@@ -116,7 +119,7 @@ services:
       retries: 10
 
   query-db:
-    image: postgres:16
+    image: postgres:16.16
     environment:
       POSTGRES_DB: query
       POSTGRES_USER: query
@@ -132,7 +135,7 @@ services:
       retries: 10
 
   auth-db:
-    image: postgres:16
+    image: postgres:16.16
     environment:
       POSTGRES_DB: auth
       POSTGRES_USER: auth
@@ -147,8 +150,41 @@ services:
       timeout: 5s
       retries: 10
 
+  # Nightly backups of the four databases and the search index; see "Backups" in the README.
+  #   docker compose --profile backup up -d backup        daily at BACKUP_AT (UTC)
+  #   docker compose run --rm backup now                  one backup straight away
+  #   docker compose run --rm backup restore <name> --yes
+  backup:
+    profiles: ["backup"]
+    build: ./backup
+    environment:
+      <<: *aws-local
+      BACKUP_AT: ${BACKUP_AT:-02:15}
+      BACKUP_KEEP_DAYS: ${BACKUP_KEEP_DAYS:-14}
+      BACKUP_DATABASES: >-
+        document-processing=document-processing-db:5432:document_processing:document_processing:document_processing
+        embedding=embedding-db:5432:embedding:embedding:embedding
+        query=query-db:5432:query:query:query
+        auth=auth-db:5432:auth:auth:auth
+      OPENSEARCH_URL: http://opensearch:9200
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+    volumes:
+      - "${BACKUP_HOST_DIR:-./backups}:/backups"
+      - "opensearch-snapshots:/snapshots"
+    depends_on:
+      document-processing-db:
+        condition: service_healthy
+      embedding-db:
+        condition: service_healthy
+      query-db:
+        condition: service_healthy
+      auth-db:
+        condition: service_healthy
+      opensearch:
+        condition: service_healthy
+
   ollama:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.26
     ports:
       - "11434:11434"
     volumes:
@@ -161,7 +197,7 @@ services:
 
   # Downloads the models once; later starts find them in the ollama-data volume.
   ollama-pull:
-    image: ollama/ollama:latest
+    image: ollama/ollama:0.40.26
     depends_on:
       ollama:
         condition: service_healthy
@@ -186,7 +222,7 @@ services:
   # Optional cache of search question embeddings for the embedding service. Start it with
   #   QUERY_CACHE_ENABLED=true docker compose --profile cache up -d
   redis:
-    image: redis:7-alpine
+    image: redis:7.4.12-alpine
     profiles: ["cache"]
     command: ["redis-server", "--save", "", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
     ports:
@@ -437,6 +473,7 @@ volumes:
   auth-keys:
   localstack-data:
   opensearch-data:
+  opensearch-snapshots:
   document-processing-db-data:
   embedding-db-data:
   query-db-data:

@@ -56,6 +56,32 @@ jobs:
       # Plain JavaScript with no dependencies, so there is nothing to install.
       - run: npm test
 
+  backup:
+    name: Backup and restore drill
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Build the backup image
+        run: docker compose --profile backup build backup
+
+      - name: Start the databases and OpenSearch
+        run: >-
+          docker compose up -d --wait
+          document-processing-db embedding-db query-db auth-db opensearch
+
+      # Adds rows, takes a backup, drops a table in every database and every index, restores the
+      # backup and fails unless every count is back.
+      - name: Back up, damage, restore and compare
+        run: ./scripts/backup-restore-drill.sh --seed
+
+      - name: Stop everything
+        if: always()
+        run: docker compose --profile backup down --volumes
+
   compose:
     name: Compose file and submodules
     runs-on: ubuntu-latest
@@ -87,7 +113,7 @@ jobs:
           done
 
       - name: Check docker-compose.yml
-        run: docker compose --profile cache --profile reranker --profile observability config --quiet
+        run: docker compose --profile cache --profile reranker --profile observability --profile backup config --quiet
 
       - name: Check the Prometheus settings
         run: >-

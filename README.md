@@ -664,6 +664,65 @@ LocalStack endpoints such as `AWS_S3_ENDPOINT=http://localstack:4566` and `AWS_S
 
 Each service README contains the detailed infrastructure checklist and required environment variables for that service.
 
+## Database changes
+
+Every table is created by hand-written SQL, never by Hibernate. Each service keeps its files in
+`src/main/resources/db/migration`, and Flyway runs the new ones when the service starts.
+Hibernate only checks that the entities match the tables (`ddl-auto: validate`), and a service
+refuses to start if anything sets it to `update`, `create` or `create-drop`.
+
+Each environment's database has a `flyway_schema_history` table listing the files already run
+there. So a change moves with the code: merge to `dev`, deploy, and `dev` runs the new file; merge
+on to `sit`, `uat` and `prod`, and each runs it the first time that environment starts the new
+build. Nothing is copied between databases.
+
+The rules:
+
+1. Name a new file one number above the last: `V8__add_answer_notes.sql`. Numbers are never reused.
+2. Never change or delete a file once it is on `main`. Flyway refuses to start when an applied
+   file's checksum changes, and CI fails when a pull request touches one.
+3. A file runs in one transaction. If it fails, Postgres rolls it back, Flyway records nothing and
+   the service doesn't start, so the old build keeps running. Fix it with a new file, not by
+   editing the old one. Don't mix statements that can't run in a transaction, like
+   `CREATE INDEX CONCURRENTLY`, with other statements in one file.
+4. Add before you remove. Add the new column or table and ship code that writes to both; stop
+   reading the old one in a later release; drop it in a third. A new `NOT NULL` column needs a
+   default, or existing rows break the file.
+5. Add test rows for a new table in `src/test/resources/db/testdata/V<n>.sql`. `MigrationUpgradeIT`
+   runs every file in order over rows left by the ones before, so a change that breaks existing
+   data fails in CI rather than in `prod`.
+6. Take a backup before a `prod` deploy that carries a new file (see [Backups](#backups)).
+
+## Backups
+
+The `backup` service dumps the four Postgres databases with `pg_dump` and snapshots OpenSearch,
+every day at `BACKUP_AT` (UTC, default `02:15`). Each backup is a folder named by its UTC time in
+`./backups` (`BACKUP_HOST_DIR`), with a `SHA256SUMS` file. Backups older than `BACKUP_KEEP_DAYS`
+(default 14) are deleted. Set `BACKUP_S3_BUCKET` to copy each one to S3 as well.
+
+```bash
+docker compose --profile backup up -d backup          # daily backups
+docker compose --profile backup run --rm backup now   # one backup now; prints its name
+```
+
+To restore, stop the services, then restore everything or only some databases. The restore checks
+the checksums first and asks for `--yes` because it replaces the current data:
+
+```bash
+docker compose stop groundly-upload-service groundly-document-processing-service \
+  groundly-embedding-service groundly-query-service groundly-auth-service
+docker compose --profile backup run --rm backup restore 20270102T021500Z --yes
+docker compose --profile backup run --rm backup restore 20270102T021500Z query auth --yes
+docker compose start groundly-upload-service groundly-document-processing-service \
+  groundly-embedding-service groundly-query-service groundly-auth-service
+```
+
+OpenSearch is restored only with a full restore, since it holds every service's chunks.
+
+`./scripts/backup-restore-drill.sh` proves a backup works: it counts every table and index, takes a
+backup, drops a table in each database and every index, restores, and fails unless every count
+is back. CI runs it on every push.
+
 ## Working on a service
 
 Each service is its own repository, so work on a branch inside the service folder and open a
@@ -697,10 +756,10 @@ Each repository runs its own checks on GitHub Actions for every pull request and
 
 | Repository | What runs |
 | --- | --- |
-| Each service | `./mvnw verify`: formatting check, unit tests, Testcontainers integration tests and the JaCoCo coverage gate (80% of lines, 65% of branches). Then the coverage report is uploaded and the Docker image is built |
+| Each service | A check that no migration already on `main` was changed, then `./mvnw verify`: formatting check, unit tests, Testcontainers integration tests and the JaCoCo coverage gate (80% of lines, 65% of branches). Then the coverage report is uploaded and the Docker image is built |
 | Each service, separate job | OWASP dependency scan. It fails on a known vulnerability scored 7 or higher, and also runs every Monday |
 | Each service, optional | Sonar analysis, when the repository has a `SONAR_TOKEN` secret and a `SONAR_HOST_URL` variable |
-| This one | UI lint, type check and build, the browser extension's tests, the UI image, `docker compose config`, and a check that every submodule is checked out |
+| This one | UI lint, type check and build, the browser extension's tests, the UI image, `docker compose config`, a check that every submodule is checked out, and the backup and restore drill |
 | This one, separate workflow | Answer quality: starts the platform, asks the questions in `eval/` and fails when retrieval drops below `eval/baseline.json`. Runs on pull requests and pushes to `main` (see [Answer quality](#answer-quality)) |
 
 Repository settings that the services' CI reads, all optional:
