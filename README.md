@@ -424,6 +424,7 @@ Do not use it unchanged for production.
 | http://localhost:11434 | Ollama |
 | http://localhost:8090 | Reranker, only with `--profile reranker` |
 | `localhost:6379` | Redis question cache, only with `--profile cache` |
+| `localhost:3310` | ClamAV virus scanner, only with `--profile scan` |
 | http://localhost:16686 | Jaeger traces, only with `--profile observability` |
 | http://localhost:9090 | Prometheus, only with `--profile observability` |
 | http://localhost:3001 | Grafana (`admin` / `admin` unless `GRAFANA_ADMIN_PASSWORD` is set), only with `--profile observability` |
@@ -443,6 +444,7 @@ Copy `.env.example` to `.env` next to `docker-compose.yml`; Docker Compose reads
 | `RERANKER_PROVIDER` | `none` | `tei` to reorder chunks with the `reranker` container. Start it with `docker compose --profile reranker up -d` |
 | `RERANKER_MODEL` | `BAAI/bge-reranker-base` | Model the reranker container serves |
 | `TRANSCRIPTION_ENABLED` / `TRANSCRIPTION_BASE_URL` | `false` / `http://host.docker.internal:8000` | Speech to text on the server for spoken questions, with any OpenAI-compatible transcription server. Off uses the browser's own recognition |
+| `VIRUS_SCAN_ENABLED` | `false` | Scan every uploaded file with the `clamav` container. Start it with `docker compose --profile scan up -d`; the first start downloads the signatures |
 | `SECURITY_JWT_ENABLED` | `true` | Login on every service and the sign-in page in the UI. `false` turns both off |
 | `AUTH_ADMIN_EMAIL` / `AUTH_ADMIN_PASSWORD` | `admin@groundly.local` / `admin12345` | First admin account, created on the first start only |
 | `AUTH_REGISTRATION_ENABLED` | `true` | Lets people create accounts on the sign-in page |

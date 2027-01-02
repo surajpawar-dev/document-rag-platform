@@ -235,6 +235,28 @@ services:
       timeout: 3s
       retries: 10
 
+  # Optional virus scanner for uploads. Start it with
+  #   VIRUS_SCAN_ENABLED=true docker compose --profile scan up -d
+  # The first start downloads the virus signatures (a few hundred MB) before it is healthy.
+  clamav:
+    image: clamav/clamav:1.5.5
+    profiles: ["scan"]
+    environment:
+      # Let clamd take files up to the upload service's 1000 MB limit.
+      CLAMD_CONF_StreamMaxLength: 1024M
+      CLAMD_CONF_MaxFileSize: 1024M
+      CLAMD_CONF_MaxScanSize: 1024M
+    ports:
+      - "3310:3310"
+    volumes:
+      - "clamav-data:/var/lib/clamav"
+    healthcheck:
+      test: ["CMD-SHELL", "clamdcheck.sh"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 6m
+
   # Traces, metrics and dashboards. Start them with
   #   TRACING_EXPORT_ENABLED=true docker compose --profile observability up -d
   # Jaeger http://localhost:16686, Prometheus http://localhost:9090, Grafana http://localhost:3001
@@ -343,6 +365,10 @@ services:
       UPLOAD_DAILY_LIMIT: ${UPLOAD_DAILY_LIMIT:-100}
       STORAGE_LIMIT_BYTES: ${STORAGE_LIMIT_BYTES:-1073741824}
       USAGE_TIME_ZONE: ${USAGE_TIME_ZONE:-UTC}
+      # Scan every file with ClamAV before it is kept (needs the scan profile).
+      VIRUS_SCAN_ENABLED: ${VIRUS_SCAN_ENABLED:-false}
+      CLAMAV_HOST: clamav
+      CLAMAV_READ_TIMEOUT: ${CLAMAV_READ_TIMEOUT:-10m}
       SPRING_PROFILES_ACTIVE: local
       SERVER_PORT: 8080
       # Presigned URLs are opened by the browser, which reaches LocalStack on localhost.
@@ -494,6 +520,7 @@ volumes:
   localstack-data:
   opensearch-data:
   opensearch-snapshots:
+  clamav-data:
   document-processing-db-data:
   embedding-db-data:
   query-db-data:

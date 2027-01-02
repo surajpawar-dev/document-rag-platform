@@ -115,7 +115,7 @@ jobs:
           done
 
       - name: Check docker-compose.yml
-        run: docker compose --profile cache --profile reranker --profile observability --profile backup config --quiet
+        run: docker compose --profile cache --profile reranker --profile observability --profile backup --profile scan config --quiet
 
       - name: Check the Prometheus settings
         run: >-
