@@ -231,6 +231,38 @@ stops it at once. `AUTH_API_KEYS_ENABLED`, `AUTH_API_KEYS_MAX_PER_USER` (default
 `chrome://extensions` and add the `chrome-extension://<id>` address its settings page shows to
 `CORS_ALLOWED_ORIGINS`. See [groundly-extension/README.md](groundly-extension/README.md).
 
+### Slack app
+
+The query service can answer from Slack: `/groundly <question>` in any channel the app is in, or
+a message that mentions it, which is answered in the thread. Answers keep their citations, list
+the passages with file and page, and show the grounding score. Requests are checked against
+Slack's signature, so nothing else can call it. It answers as one Groundly account, through that
+account's personal API key, and sees only that account's documents. See the
+[query service README](groundly-query-service/README.md#slack-app) for every setting.
+
+To set it up:
+
+1. Give the query service a public `https` address, such as `https://groundly.example.com`, with
+   `/query-api/` going to it as the UI's nginx does. Slack can't reach `localhost`.
+2. Sign in to Groundly as the account the app should answer from, and make a personal API key in
+   Settings.
+3. At [api.slack.com/apps](https://api.slack.com/apps), create an app from scratch in your
+   workspace.
+4. Under **OAuth & Permissions**, add the bot scopes `commands`, `chat:write` and
+   `app_mentions:read`.
+5. Under **Slash Commands**, create `/groundly` with the request URL
+   `https://<your host>/query-api/api/v1/slack/commands`.
+6. Set these in `.env` and restart the query service:
+   `SLACK_ENABLED=true`, `SLACK_SIGNING_SECRET` from **Basic Information**,
+   `SLACK_GROUNDLY_API_KEY` from step 2, and `SLACK_APP_URL` if you want an "Open Groundly" link.
+7. Under **Event Subscriptions**, turn events on with the request URL
+   `https://<your host>/query-api/api/v1/slack/events`. Slack checks it straight away, so the
+   service must be running with the signing secret. Subscribe to the bot event `app_mention`.
+8. **Install to Workspace**, then set `SLACK_BOT_TOKEN` to the **Bot User OAuth Token**
+   (`xoxb-...`) and restart the query service again.
+9. Invite the app to a channel with `/invite @<app name>`, then try `/groundly How many leave days
+   do I get?`.
+
 ### Speaking a question
 
 The microphone by the question box turns speech into text. Hold it and talk, then let go; or tap

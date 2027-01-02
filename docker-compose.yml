@@ -405,6 +405,13 @@ services:
       USAGE_TIME_ZONE: ${USAGE_TIME_ZONE:-UTC}
       # The browser extension calls the API from its own origin, chrome-extension://<its id>.
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:3000,http://localhost:5173}
+      # The Slack app; see "Slack app" in the README.
+      SLACK_ENABLED: ${SLACK_ENABLED:-false}
+      SLACK_SIGNING_SECRET: ${SLACK_SIGNING_SECRET:-}
+      SLACK_BOT_TOKEN: ${SLACK_BOT_TOKEN:-}
+      SLACK_GROUNDLY_API_KEY: ${SLACK_GROUNDLY_API_KEY:-}
+      SLACK_AUTH_BASE_URL: http://groundly-auth-service:8080
+      SLACK_APP_URL: ${SLACK_APP_URL:-}
     # Lets the query service reach a transcription server running on this machine.
     extra_hosts:
       - "host.docker.internal:host-gateway"
