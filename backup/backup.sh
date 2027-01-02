@@ -54,7 +54,7 @@ if [ -n "$OPENSEARCH_URL" ]; then
     curl -fsS -X PUT \
         "$OPENSEARCH_URL/_snapshot/$OPENSEARCH_REPOSITORY/$(echo "$name" | tr 'A-Z' 'a-z')?wait_for_completion=true" \
         -H 'Content-Type: application/json' \
-        -d '{"indices":"*,-.*","include_global_state":false}' >"$target/opensearch-snapshot.json"
+        -d '{"indices":"*,-.*,-top_queries-*","include_global_state":false}' >"$target/opensearch-snapshot.json"
     grep -q '"state":"SUCCESS"' "$target/opensearch-snapshot.json" \
         || { log "the OpenSearch snapshot did not succeed"; cat "$target/opensearch-snapshot.json" >&2; exit 1; }
 fi

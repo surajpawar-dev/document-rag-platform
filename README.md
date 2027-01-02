@@ -747,7 +747,8 @@ docker compose start groundly-upload-service groundly-document-processing-servic
   groundly-embedding-service groundly-query-service groundly-auth-service
 ```
 
-OpenSearch is restored only with a full restore, since it holds every service's chunks.
+OpenSearch is restored only with a full restore, since it holds every service's chunks. OpenSearch's
+own indices (names starting with a dot, and the `top_queries-*` query log) are left out.
 
 `./scripts/backup-restore-drill.sh` proves a backup works: it counts every table and index, takes a
 backup, drops a table in each database and every index, restores, and fails unless every count

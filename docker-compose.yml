@@ -365,6 +365,8 @@ services:
       UPLOAD_DAILY_LIMIT: ${UPLOAD_DAILY_LIMIT:-100}
       STORAGE_LIMIT_BYTES: ${STORAGE_LIMIT_BYTES:-1073741824}
       USAGE_TIME_ZONE: ${USAGE_TIME_ZONE:-UTC}
+      UPLOAD_BURST_LIMIT: ${UPLOAD_BURST_LIMIT:-20}
+      IMPORT_BURST_LIMIT: ${IMPORT_BURST_LIMIT:-5}
       # Scan every file with ClamAV before it is kept (needs the scan profile).
       VIRUS_SCAN_ENABLED: ${VIRUS_SCAN_ENABLED:-false}
       CLAMAV_HOST: clamav

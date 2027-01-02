@@ -55,7 +55,7 @@ if [ -z "$only" ] && [ -n "$OPENSEARCH_URL" ] && [ -f "$source/opensearch-snapsh
     curl -fsS -X POST \
         "$OPENSEARCH_URL/_snapshot/$OPENSEARCH_REPOSITORY/$snapshot/_restore?wait_for_completion=true" \
         -H 'Content-Type: application/json' \
-        -d '{"indices":"*,-.*","include_global_state":false}' >/dev/null
+        -d '{"indices":"*,-.*,-top_queries-*","include_global_state":false}' >/dev/null
 fi
 
 log "done: $name is back"

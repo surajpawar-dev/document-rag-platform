@@ -22,7 +22,7 @@ counts() {
                   WHERE table_schema = 'public' AND table_type = 'BASE TABLE') tables;"
     done
     "${compose[@]}" exec -T opensearch curl -fsS 'http://localhost:9200/_cat/indices?h=index,docs.count&s=index' \
-        | grep -v '^\.' | awk '{print "opensearch." $1 "=" $2}' || true
+        | grep -v -e '^\.' -e '^top_queries-' | awk '{print "opensearch." $1 "=" $2}' || true
 }
 
 if [ "${1:-}" = "--seed" ]; then
@@ -60,7 +60,7 @@ for entry in "${databases[@]}"; do
             EXECUTE format('DROP TABLE %I CASCADE', t);
           END LOOP; END \$\$;"
 done
-for index in $("${compose[@]}" exec -T opensearch curl -fsS 'http://localhost:9200/_cat/indices?h=index' | grep -v '^\.'); do
+for index in $("${compose[@]}" exec -T opensearch curl -fsS 'http://localhost:9200/_cat/indices?h=index' | grep -v -e '^\.' -e '^top_queries-'); do
     "${compose[@]}" exec -T opensearch curl -fsS -X DELETE "http://localhost:9200/$index" >/dev/null
 done
 
